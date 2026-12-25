@@ -209,6 +209,8 @@ section[id]{scroll-margin-top:-28px}
 
 .aturan{background:var(--tinta);color:#fff;padding-block:clamp(48px,7vw,84px)}
 .aturan h2{color:#fff;margin-bottom:22px}
+.aturan a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.aturan a:hover{color:var(--kuning)}
 .aturan dl{margin:0;display:grid;gap:0}
 .aturan div.baris{display:grid;gap:4px;padding:16px 0;border-top:1px solid #5b71ab}
 .aturan dt{font-family:var(--huruf-form);font-weight:700;font-size:1.2rem;color:var(--kuning)}
