@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#cfe0e5">
+<title>Contoh Adem</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%23cfe0e5'/%3E%3Crect x='2' y='5' width='20' height='9' rx='3' fill='%2320272b'/%3E%3Cpath d='M5 11h14' stroke='white' stroke-width='1.6'/%3E%3Cpath d='M4 19h16' stroke='%23c47043' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+/* Rupanya diambil dari barang dagangannya: unit AC putih di dinding dingin, angka LED untuk hitungan hari,
+   dan pipa tembaga yang menyambung penawaran, pesanan, tagihan. Tembaga hanya untuk pipa itu, langkah
+   berikutnya, dan yang sudah lewat waktunya. Candara dipilih karena goresannya melebar lembut di ujung;
+   font-size-adjust menyamakan besar huruf di perangkat yang tidak punya Candara. */
+:root{
+  --arang:#20272b; --arang2:#48555c; --dinding:#cfe0e5; --plastik:#fff; --garis:#d6e0e4; --garis-kuat:#687881;
+  --dingin:#1c5768; --dingin-muda:#e2eef1; --tembaga:#9a3f19; --tembaga-tua:#7d3112; --tembaga-muda:#fae9df;
+  --pipa1:#e7ab86; --pipa2:#c47043; --pipa3:#8f431f;
+  --pipa-datar:linear-gradient(var(--pipa1) 0 28%,var(--pipa2) 28% 72%,var(--pipa3) 72%);
+  --pipa-tegak:linear-gradient(90deg,var(--pipa1) 0 28%,var(--pipa2) 28% 72%,var(--pipa3) 72%);
+  --siku:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 36' fill='none'%3E%3Cpath d='M10 0v11a15 15 0 0 0 15 15h13' stroke='%23c47043' stroke-width='18'/%3E%3Cpath d='M3 0v11a22 22 0 0 0 6 15' stroke='%23e7ab86' stroke-width='4'/%3E%3Cpath d='M25 19h13' stroke='%23e7ab86' stroke-width='4'/%3E%3Cpath d='M17 0v11a8 8 0 0 0 3 6' stroke='%238f431f' stroke-width='4'/%3E%3Cpath d='M14 31a22 22 0 0 0 11 2h13' stroke='%238f431f' stroke-width='4'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{font-size:106.25%;-webkit-text-size-adjust:100%;scroll-padding:16px 0 114px}
+body{margin:0;background:var(--dinding);color:var(--arang);font:1.0625rem/1.42 Candara,"Segoe UI",Roboto,"Noto Sans",system-ui,sans-serif;font-size-adjust:.464;font-variant-numeric:lining-nums tabular-nums;padding-bottom:calc(98px + env(safe-area-inset-bottom))}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}
+ul,ol{list-style:none}
+h1{font-size:1.65rem;line-height:1.15;font-weight:700;overflow-wrap:anywhere}
+h1:focus,h2:focus{outline:none}
+h2{font-size:1.22rem;line-height:1.2;font-weight:700}
+h3{font-size:1rem;line-height:1.25;font-weight:700}
+a{color:var(--dingin)}
+button,input,select,textarea{font:inherit;color:inherit;font-variant-numeric:inherit}
+button,select,summary,[data-ke]{cursor:pointer}
+:focus-visible,input:focus-within{outline:3px solid var(--tembaga);outline-offset:2px} /* focus-within untuk ikon kalender di dalam isian tanggal */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lompat{position:absolute;left:8px;top:-70px;background:#fff;padding:12px 16px;z-index:30}
+.lompat:focus{top:8px}
+.lap{display:none!important}
+.redup{color:var(--arang2)}
+.utuh{white-space:nowrap}
+.uang{font-weight:700;white-space:nowrap}
+
+/* Unit AC: merek, menu, dan angka LED jumlah hal yang perlu ditindak */
+.unit{position:relative;z-index:5;max-width:1260px;margin:0 auto;padding:0 10px}
+.badan{background:var(--plastik);border-radius:0 0 20px 20px;box-shadow:0 12px 18px -11px rgba(32,39,43,.45);padding-bottom:9px}
+.muka{display:flex;align-items:center;gap:9px;min-height:60px;padding:8px 11px 7px 13px}
+.merek{display:flex;align-items:center;gap:8px;min-height:44px;margin-right:auto;color:inherit;text-decoration:none;font-weight:700;font-size:1.08rem;line-height:1.1}
+.merek svg{width:29px;height:29px;flex:none;fill:currentColor}
+.merek small{display:block;font-weight:400;font-size:.82rem;color:var(--arang2);margin-top:2px}
+/* Label contoh harus selalu tampak: di atas menu bawah pada HP, di unit AC yang ikut turun pada layar lebar,
+   di atas tiap dialog, dan di tiap halaman cetak. */
+.stiker{white-space:nowrap;background:var(--tembaga-muda);color:var(--tembaga);font-size:.82rem;line-height:1.2;font-weight:700;padding:4px 8px;text-align:center}
+.unit .stiker{position:fixed;z-index:10;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom))}
+dialog .stiker{position:sticky;top:0;z-index:1}
+.hitung{flex:none;display:flex;align-items:center;gap:9px;height:46px;padding:0 7px;border-radius:7px;background:#f1f6f7;color:var(--arang2);font-size:.88rem;line-height:1.1;text-align:right;text-decoration:none}
+.hitung:hover{background:var(--dingin-muda)}
+.kisi{height:12px;margin:0 22px;background:linear-gradient(var(--arang) 5px,#dbe5e8 5px);border-radius:2px 2px 8px 8px}
+.led{display:block;width:47px;height:31px;fill:#e3ebee;overflow:visible}
+.led .on{fill:var(--dingin)}
+.panas .led .on,.hitung .led .on{fill:#b34a1d}
+.hitung .led{width:41px;height:27px}
+
+.menu{position:fixed;bottom:0;left:0;right:0;z-index:10;background:var(--plastik);box-shadow:0 -1px 0 var(--garis);padding-bottom:env(safe-area-inset-bottom)}
+.menu ul{display:grid;grid-template-columns:repeat(5,1fr)}
+.menu a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:64px;position:relative;font-size:.88rem;color:var(--arang2);text-decoration:none}
+.menu a[aria-current]{color:var(--arang);font-weight:700}
+.menu a[aria-current]::before{content:"";position:absolute;top:0;left:10px;right:10px;height:6px;background:var(--pipa-datar)}
+.menu svg{width:22px;height:22px;fill:currentColor}
+
+main{max-width:1240px;margin:auto;padding:20px 16px 28px}
+.kepala{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:18px}
+.kepala h1{flex:1 1 auto}
+.kepala p{flex:1 0 100%;min-width:0;color:var(--arang2);overflow-wrap:anywhere}
+.kepala p a{display:inline-block;padding:11px 0;margin:-11px 0}
+.kaki{max-width:1240px;margin:auto;padding:6px 16px 20px;color:var(--arang2);font-size:.94rem;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.kaki a{display:inline-flex;align-items:center;min-height:44px}
+
+.tbl{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 16px;border:1.5px solid var(--garis-kuat);border-radius:9px;background:var(--plastik);color:var(--arang);font-weight:700;line-height:1.2;text-decoration:none;text-align:center;cursor:pointer}
+.tbl:hover{background:var(--dingin-muda);border-color:var(--dingin)}
+.tbl:active{transform:translateY(1px)}
+.tbl.utama{background:var(--arang);border-color:var(--arang);color:#fff}
+.tbl.utama:hover{background:var(--dingin);border-color:var(--dingin)}
+.tbl.lanjut{background:var(--tembaga);border-color:var(--tembaga);color:#fff}
+.tbl.lanjut:hover{background:var(--tembaga-tua);border-color:var(--tembaga-tua)}
+.tbl.hapus{color:var(--tembaga);border-color:var(--tembaga)}
+.tbl.hapus:hover{background:var(--tembaga-muda)}
+.tbl.sepi{justify-content:start;padding:8px 2px;border:0;border-top:1px solid var(--garis);border-radius:0;background:none;color:var(--dingin);font-weight:400;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.tbl.sepi:hover{color:var(--arang);background:var(--dingin-muda)}
+.deret{display:flex;flex-wrap:wrap;gap:8px}
+
+.panel{background:var(--plastik);border-radius:12px;min-width:0}
+.isi{padding:16px}
+.kosong{padding:20px 16px;color:var(--arang2)}
+.kosong .tbl{margin-top:12px}
+.cap{display:inline-block;font-size:.88rem;line-height:1.25;font-weight:700;padding:3px 8px;border-radius:4px;background:#e8edef;color:var(--arang2);white-space:nowrap}
+.cap.dingin{background:var(--dingin-muda);color:var(--dingin)}
+.cap.beku{background:var(--dingin);color:#fff}
+.cap.panas{background:var(--tembaga-muda);color:var(--tembaga)}
+.t-panas{color:var(--tembaga);font-weight:700}
+
+/* Pipa tembaga */
+.mur{display:block;position:absolute;top:0;left:0;width:28px;height:26px;border-radius:4px;background:var(--pipa-tegak);box-shadow:inset 0 3px 0 -1px rgba(255,255,255,.35),inset 0 -3px 0 -1px rgba(32,39,43,.25)}
+.rantai{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:20px}
+.rantai.tiga{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tahap{position:relative;padding:33px 6px 0 0;min-width:0;line-height:1.25;font-size:.94rem}
+.tahap::before{content:"";position:absolute;top:7px;left:0;right:0;height:12px;background:var(--pipa-datar)}
+.tahap.putus::before{background:none;border:dashed var(--garis-kuat);border-width:1.5px 0}
+.tahap:last-child:not(.terus)::before{right:auto;width:28px}
+.tahap.belum .mur{background:var(--dinding);border:1.5px dashed var(--garis-kuat);box-shadow:none}
+/* Pipa turun dari unit AC ke sambungan pertama. Pangkalnya tertutup badan unit. */
+.rantai:not(.tiga) .tahap:first-child .mur::before{content:"";position:absolute;left:8px;bottom:calc(100% - 3px);width:12px;height:120px;background:var(--pipa-tegak)}
+.tahap b{display:block;font-size:1.02rem}
+.tahap a{display:block;min-height:44px;padding:3px 0;overflow-wrap:anywhere;text-decoration:none}
+.tahap a span{text-decoration:underline}
+.tahap a[aria-current]{color:inherit;font-weight:700}
+.tahap a[aria-current] span{text-decoration:none}
+.tahap small{display:block;font-size:.88rem;font-weight:400;color:var(--arang2)}
+.tahap button{position:absolute;inset:0;width:100%;border:0;background:none;text-align:left;padding:33px 0 0;min-height:44px}
+@media (prefers-reduced-motion:no-preference){
+  .tahap.mengalir::after{content:"";position:absolute;top:7px;left:28px;right:0;height:12px;background:var(--dinding);transform-origin:right;animation:alir .7s .15s ease-in-out both}
+}
+@keyframes alir{to{transform:scaleX(0)}}
+
+.papan{display:grid;gap:20px}
+.jalur{min-width:0}
+.jalur-atas{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;position:relative}
+.jalur-atas a,.jalur-atas>span{display:inline-flex;align-items:center;min-height:44px}
+.jalur-atas .mur{display:none}
+.jalur .panel h3{padding:14px 16px 4px;display:flex;justify-content:space-between;gap:12px}
+.jalur .panel h3 span{font-weight:400;color:var(--arang2)}
+.jalur li+li .baris{border-top:1px solid var(--garis)}
+.jalur .panel ul{padding-bottom:4px}
+.jalur .panel ul+h3{border-top:1px solid var(--garis);margin-top:2px}
+.baris{display:grid;grid-template-columns:4rem minmax(0,1fr) auto;gap:1px 12px;align-items:baseline;margin:0 16px;padding:11px 0;color:inherit;text-decoration:none;min-height:44px}
+.baris b{overflow-wrap:anywhere}
+.baris .uang{justify-self:end}
+.baris:hover b{text-decoration:underline}
+.baris .ket{grid-column:2/-1;color:var(--arang2);font-size:.96rem;line-height:1.3;overflow-wrap:anywhere}
+.hari{display:block;text-align:center}
+.baris .hari{grid-row:1/3;align-self:start}
+.hari small{display:block;font-size:.85rem;line-height:1.2;color:var(--arang2);margin-top:3px;white-space:nowrap}
+.hari.panas small{color:var(--tembaga);font-weight:700}
+.hari .led{margin:auto}
+.baris.dok{grid-template-columns:minmax(0,1fr) auto;row-gap:3px}
+.baris.dok .ket{grid-column:1}
+.baris.dok .cap{justify-self:end;align-self:start}
+.dok-tagihan .baris{margin:0;border-top:1px solid var(--garis)}
+
+/* Daftar */
+.saring{display:grid;gap:10px;margin-bottom:14px}
+.f{display:grid;gap:4px;min-width:0;align-content:start}
+.f>label,.f>.label{font-weight:700}
+.f input,.f select,.f textarea{width:100%;min-width:0;min-height:48px;padding:8px 11px;border:1.5px solid var(--garis-kuat);border-radius:7px;background:#fff}
+.f textarea{resize:vertical;line-height:1.42}
+.f [aria-invalid=true]{border-color:var(--tembaga);border-width:2.5px}
+.f small{color:var(--arang2);font-size:.92rem}
+.f .salah{color:var(--tembaga);font-weight:700;font-size:.94rem}
+.f .salah:empty{display:none}
+.pilihan{display:flex;flex-wrap:wrap;gap:8px}
+.pil{min-height:44px;padding:6px 13px;border:1.5px solid var(--garis-kuat);border-radius:7px;background:none}
+.pil span{color:var(--arang2);margin-left:3px}
+.pil:hover{background:var(--dingin-muda)}
+.pil[aria-pressed=true]{background:var(--arang);border-color:var(--arang);color:#fff;font-weight:700}
+.pil[aria-pressed=true] span{color:#fff}
+.tabel{border-collapse:collapse;width:100%}
+.tabel th{text-align:left;font-size:.92rem;font-weight:400;color:var(--arang2);padding:10px 8px;border-bottom:2px solid var(--arang)}
+.tabel td{padding:11px 8px;border-bottom:1px solid var(--garis);vertical-align:top;line-height:1.32}
+.tabel tbody tr:last-child td{border-bottom:0}
+.tabel th:first-child,.tabel td:first-child{padding-left:16px}
+.tabel th:last-child,.tabel td:last-child,.tabel .akhir-hp{padding-right:16px}
+.tabel tbody tr:hover{background:#f3f8f9}
+.tabel td a{display:block;min-height:44px;color:inherit;overflow-wrap:anywhere;text-decoration:none}
+.tabel td a b{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.tabel td small{display:block;font-size:.94rem;color:var(--arang2)}
+.tabel .kanan{text-align:right}
+.tabel td.kanan .cap{margin-top:4px}
+
+/* Rincian */
+.dua-sisi{display:grid;gap:16px}
+.dua-sisi>*{min-width:0}
+.samping{display:grid;gap:14px;align-content:start}
+.nilai{font-size:1.9rem;line-height:1.1;font-weight:700;overflow-wrap:anywhere}
+.nilai.sedang{font-size:1.4rem}
+.ringkas{display:flex;flex-wrap:wrap;gap:12px 56px;align-items:end;margin-bottom:22px}
+.atas-panel{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.langkah{display:grid;gap:8px}
+.lainnya{display:grid}
+.data{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-content:start}
+.data dt{color:var(--arang2)} .data dd{overflow-wrap:anywhere}
+.data.angka dd{text-align:right;font-weight:700}
+.riwayat{border-top:1px solid var(--garis);padding-top:12px;font-size:.96rem}
+.riwayat h3{margin-bottom:4px}
+.ukur{display:flex;height:16px;margin:2px 0;border:1.5px dashed var(--garis-kuat);border-radius:3px;overflow:hidden}
+.ukur i{display:block}
+.ukur .lunas,.kunci .lunas{background:var(--pipa-datar)}
+.ukur .tagih,.kunci .tagih{background:#efc9b1}
+.kunci{display:inline-block;width:18px;height:12px;margin-right:7px;border:1.5px dashed var(--garis-kuat);border-radius:2px;vertical-align:-1px}
+.kunci i{display:block;height:100%}
+.bayaran li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;border-top:1px solid var(--garis);padding:4px 0}
+.bayaran .tbl{min-height:44px;padding:6px 10px;border-color:transparent;font-weight:400;text-decoration:underline}
+
+/* Lembar yang juga dicetak */
+.kertas{background:#fff;padding:20px 16px 18px;box-shadow:0 1px 0 rgba(32,39,43,.15),0 10px 16px -13px rgba(32,39,43,.5)}
+.kop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;padding-bottom:14px;position:relative}
+.kop::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--pipa-datar);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.kop-merek{display:flex;gap:12px;align-items:flex-start;line-height:1.3}
+.kop-merek svg{width:44px;height:44px;flex:none;fill:currentColor}
+.kop-merek b{display:block;font-size:1.3rem;line-height:1.1}
+.kop h2{font-size:1.65rem}
+.kop .no{font-size:1.06rem;font-weight:700}
+.surat{display:grid;gap:14px 24px;margin:16px 0 14px}
+.surat .untuk{overflow-wrap:anywhere}
+.surat h3{font-size:.94rem;font-weight:400;color:var(--arang2)}
+.rinci{border-collapse:collapse;width:100%}
+.rinci th,.rinci td{text-align:right;vertical-align:top;padding:7px 0 7px 12px;font-weight:400}
+.rinci th:first-child,.rinci td:first-child{text-align:left;padding-left:0;overflow-wrap:anywhere}
+.rinci thead th{color:var(--arang2);border-bottom:1.5px solid var(--arang);font-size:.94rem}
+.rinci tbody td{border-bottom:1px solid var(--garis)}
+.rinci .kel>*{font-weight:700;padding-top:13px;border-bottom:1px solid var(--garis)}
+.rinci td small{display:block;font-size:.94rem;color:var(--arang2)}
+.rinci td:last-child,.rinci td.pas{white-space:nowrap}
+.rinci tfoot td,.rinci tfoot th{padding-top:4px;padding-bottom:4px}
+.rinci tfoot tr:first-child>*{padding-top:12px}
+.rinci tfoot .besar>*{font-weight:700;font-size:1.22rem;padding-top:8px}
+.catat{margin-top:16px;padding-top:12px;border-top:1px solid var(--garis);white-space:pre-line;overflow-wrap:anywhere}
+.catat h3{font-size:.94rem;font-weight:400;color:var(--arang2)}
+.teken{display:grid;grid-template:auto auto/1fr 1fr;gap:0 24px;margin-top:24px}
+.teken>div{display:grid;grid-row:span 2;grid-template-rows:subgrid} /* garis tanda tangan tetap sejajar kalau nama pelanggan dua baris */
+.teken p:last-child{margin-top:58px;border-top:1px solid var(--garis-kuat);padding-top:5px;overflow-wrap:anywhere}
+.tanda-contoh{margin-top:22px;font-size:.92rem;color:var(--arang2)}
+
+/* Formulir */
+.form{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.dua{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.item{border:0;border-top:1px solid var(--garis);margin:0;padding:14px 0;display:grid;gap:10px;grid-template-columns:minmax(0,2fr) minmax(0,3fr);min-width:0}
+.item .penuh{grid-column:1/-1}
+.sendiri{grid-column:1/-1;display:grid;gap:10px}
+.sendiri[hidden]{display:none}
+.item .sub{align-self:center;font-weight:700}
+.item .tbl{justify-self:end}
+.jumlah-form{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px}
+.jumlah-form dd{text-align:right;font-weight:700;overflow-wrap:anywhere}
+.jumlah-form .besar{font-size:1.3rem;font-weight:700}
+.pesan-salah{background:var(--tembaga-muda);color:var(--tembaga);padding:12px;border-radius:7px;font-weight:700}
+.pesan-salah:empty{display:none}
+.catatan{background:var(--dingin-muda);padding:11px 14px;border-radius:7px;overflow-wrap:anywhere}
+
+dialog{width:min(540px,100%);max-width:100%;max-height:92vh;max-height:92dvh;margin:auto auto 0;padding:0;border:0;border-radius:14px 14px 0 0;color:inherit;background:var(--plastik);overflow:auto}
+dialog::backdrop{background:rgba(20,34,40,.6)}
+dialog form{padding:20px 16px}
+dialog h2{font-size:1.35rem;overflow-wrap:anywhere}
+dialog form>.deret{justify-content:flex-end}
+#kabar{position:fixed;z-index:40;border:0;top:auto;left:16px;right:16px;bottom:calc(102px + env(safe-area-inset-bottom));margin:auto;max-width:460px;width:auto;background:var(--arang);color:#fff;padding:13px 16px;border-radius:9px;overflow-wrap:anywhere}
+#kabar:empty{display:none}
+
+@media (max-width:599px){
+  .ket-hitung{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .rantai{grid-template-columns:1.2fr 1fr 1fr 1fr}
+  .kepala .deret .tbl{padding:8px 14px}
+  .pil{padding:6px 11px}
+  .ringkas>*{flex:1 1 100%}
+}
+@media (max-width:349px){.tahap b{font-size:.92rem}}
+@media (min-width:600px),print{
+  html{font-size:100%}
+  .surat{grid-template-columns:minmax(0,1fr) auto}
+  .dl-surat dd,.kop>div:last-child{text-align:right}
+}
+@media (min-width:600px){
+  .kepala{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 16px}
+  .kepala .deret{grid-area:1/2/span 2}
+  .dua{grid-template-columns:1fr 1fr}
+  .sendiri{grid-template-columns:minmax(0,1fr) 120px 130px}
+  dialog{margin:auto;border-radius:14px} dialog form{padding:24px}
+}
+@media (min-width:760px),print{
+  .lap{display:revert!important}
+  .hp{display:none!important}
+}
+@media (min-width:760px){
+  .tabel .st{width:180px}
+  .item{grid-template-columns:minmax(0,1fr) 96px 150px 130px auto;align-items:start}
+  .item .penuh{grid-column:auto}
+  .item .sub{margin-top:39px;align-self:start;text-align:right}
+  .item .tbl{margin-top:29px}
+  .sendiri{order:9}
+  .kertas{padding:34px 36px 28px}
+}
+@media (min-width:1000px){
+  body{padding-bottom:0}
+  html{scroll-padding:112px 0 16px}
+  .unit{position:sticky;top:0}
+  .unit .stiker{position:static;flex:none;border-radius:3px}
+  .badan{border-radius:0 0 26px 26px}
+  .muka{padding:10px 20px 9px 24px;gap:18px;min-height:70px}
+  .merek svg{width:36px;height:36px}
+  .menu{position:static;background:none;box-shadow:none}
+  .menu ul{display:flex}
+  .menu a{height:50px;padding:0 11px;font-size:1.06rem;color:var(--arang)}
+  .menu a:hover{color:var(--dingin);text-decoration:underline;text-underline-offset:4px}
+  .menu a[aria-current]::before{top:auto;bottom:3px;left:11px;right:11px}
+  .menu svg{display:none}
+  .hitung{height:50px;padding:0 9px 0 12px} .hitung .led{width:47px;height:31px}
+  .kisi{margin:0 34px;height:13px}
+  main{max-width:1280px;padding:26px 40px 28px}
+  .kaki{max-width:1280px;padding:6px 40px 24px}
+  h1{font-size:2rem}
+  .rantai:not(.tiga){grid-template-columns:repeat(3,minmax(0,1fr)) 200px}
+  .saring{grid-template-columns:300px minmax(0,1fr);align-items:end;gap:20px}
+  .dua-sisi{grid-template-columns:minmax(0,1fr) 350px;grid-template-rows:auto 1fr;gap:20px}
+  .samping{grid-column:2;grid-row:1/3;align-self:start;position:sticky;top:112px}
+  .dua-sisi>:not(.samping){grid-column:1}
+  .tahap{padding-right:14px}
+  #kabar{bottom:24px}
+}
+/* Tiga jalur berdampingan hanya kalau nama dan nilainya muat sebaris. */
+@media (min-width:1140px){
+  .rantai.tiga{display:none}
+  .rantai.tiga~.papan,.kepala.awal{position:relative}
+  .kepala.awal h1,.kepala.awal p{padding-left:16px}
+  .papan{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+  .jalur-atas{padding-top:32px}
+  .jalur-atas::before{content:"";position:absolute;top:7px;left:-21px;right:0;height:12px;background:var(--pipa-datar)} /* lebih 1px dari jarak jalur, supaya tidak ada celah di layar berskala 125% */
+  .jalur:first-child .jalur-atas::before{left:0}
+  .jalur-atas .mur{display:block;left:16px}
+  /* Pipa turun dari unit AC di tepi kiri, lalu belok masuk ke jalur penawaran. */
+  .jalur:first-child .jalur-atas::after{content:"";position:absolute;left:-22px;bottom:calc(100% - 23px);width:38px;height:400px;background:var(--siku) 0 100%/38px 36px no-repeat,var(--pipa-tegak) 4px 0/12px calc(100% - 30px) no-repeat}
+}
+@media (max-width:1139px) and (min-width:600px){
+  .baris:not(.dok){grid-template-columns:4rem minmax(0,1fr) minmax(0,1.5fr) minmax(8.5rem,auto);align-items:center}
+  .baris:not(.dok) .ket{grid-column:3;grid-row:1} .baris:not(.dok) .uang{grid-column:4} .baris .hari{grid-row:1}
+}
+
+@page{size:A4;margin:0}
+@media print{
+  html{font-size:9.9pt} /* isi surat menjadi 10,5 pt */
+  body{background:#fff;padding:0}
+  .unit,.kaki,.rantai,.samping,.lompat,dialog,#kabar,.saring,.tbl,.jalur-atas a,.tanda-contoh,main:has(.kertas) .kepala{display:none!important}
+  body::after{content:"Contoh karya, data fiktif";position:fixed;left:16mm;bottom:5mm;font-size:.92rem;color:var(--arang2)} /* terulang di tiap halaman */
+  main{max-width:none;padding:14mm 16mm;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  main:has(.kertas){padding:0}
+  .dua-sisi{display:block}
+  .kertas{box-shadow:none;padding:14mm 16mm;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  .rinci thead{display:table-header-group}
+  .rinci tfoot{display:table-row-group}
+  .rinci tr,.tabel tr,.baris,.teken,.catat,.surat{break-inside:avoid}
+  .rinci .kel,.jalur h3,.jalur-atas{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="g-unit" viewBox="0 0 24 24"><path d="M4 3h16a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"/><path d="M5 10.6h14" stroke="#fff" stroke-width="1.7"/><path d="M7 17c0 2-2.2 1.8-2.2 4M13 17c0 2-2.2 1.8-2.2 4M19 17c0 2-2.2 1.8-2.2 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="g-lembar" viewBox="0 0 24 24"><path d="M4 2h11l5 5v15H4z"/><path d="M8 10h8M8 14h8M8 18h4" stroke="#fff" stroke-width="1.7"/></symbol>
+  <symbol id="g-kunci" viewBox="0 0 24 24"><path d="M21.6 6.2a6 6 0 0 1-8 7l-6.9 7.4a2.4 2.4 0 0 1-3.4-3.4L10.8 10a6 6 0 0 1 7-7.6l-3.5 3.7.7 3 2.9.6z"/></symbol>
+  <symbol id="g-struk" viewBox="0 0 24 24"><path d="M4 2h16v20l-2.7-2-2.6 2-2.7-2-2.7 2-2.6-2L4 22z"/><path d="M8 7h8M8 11h8M8 15h4" stroke="#fff" stroke-width="1.7"/></symbol>
+  <symbol id="g-orang" viewBox="0 0 24 24"><circle cx="12" cy="7.2" r="4.7"/><path d="M2.5 22c0-5.4 4.2-8 9.5-8s9.5 2.6 9.5 8z"/></symbol>
+</defs></svg>
+<a class="lompat" href="#isi" id="lompat">Langsung ke isi</a>
+<header class="unit"><div class="badan">
+  <div class="muka">
+    <a class="merek" href="#/beranda"><svg aria-hidden="true"><use href="#g-unit"/></svg><span>Contoh Adem<small>Jual dan pasang AC</small></span></a>
+    <nav class="menu" aria-label="Menu utama"><ul>
+      <li><a href="#/beranda"><svg aria-hidden="true"><use href="#g-unit"/></svg>Beranda</a></li>
+      <li><a href="#/penawaran"><svg aria-hidden="true"><use href="#g-lembar"/></svg>Penawaran</a></li>
+      <li><a href="#/pesanan"><svg aria-hidden="true"><use href="#g-kunci"/></svg>Pesanan</a></li>
+      <li><a href="#/tagihan"><svg aria-hidden="true"><use href="#g-struk"/></svg>Tagihan</a></li>
+      <li><a href="#/pelanggan"><svg aria-hidden="true"><use href="#g-orang"/></svg>Pelanggan</a></li>
+    </ul></nav>
+    <span class="stiker">Contoh karya, data fiktif</span>
+    <a class="hitung" href="#/beranda" id="hitung"></a>
+  </div>
+  <div class="kisi"></div>
+</div></header>
+<main id="isi" tabindex="-1"><noscript><h1>Contoh Adem</h1><p>Aplikasi contoh ini baru bisa jalan kalau JavaScript di browser dinyalakan.</p></noscript></main>
+<footer class="kaki"><span id="simpanan">Data tersimpan di browser ini saja, tidak dikirim ke mana pun.</span><a href="../">Dibuat oleh Ahmad Nurul Huda</a><button class="tbl" type="button" data-aksi="reset">Kembalikan data contoh</button></footer>
+<dialog id="dlg" aria-labelledby="dlg-judul"></dialog>
+<div id="kabar" role="status" popover="manual"></div>
+
+<script>
+'use strict';
+/* ---------- Alat bantu ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"'`]/g, c => '&#' + c.charCodeAt(0) + ';');
+// Semua nilai yang masuk ke html`` di-escape otomatis, kecuali hasil html`` itu sendiri.
+class Aman { constructor(s) { this.s = s; } toString() { return this.s; } }
+const isiAman = v => v instanceof Aman ? v.s : Array.isArray(v) ? v.map(isiAman).join('') : v == null || v === false ? '' : esc(v);
+const html = (t, ...v) => new Aman(t.reduce((a, s, i) => a + s + (i < v.length ? isiAman(v[i]) : ''), ''));
+const jumlahkan = (a, f) => a.reduce((n, x) => n + f(x), 0);
+
+// Semua uang berupa bilangan bulat rupiah.
+const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const rp = n => (n < 0 ? '-' : '') + 'Rp' + fmt(Math.abs(n));
+// Terima "15000", "15.000", "Rp 15.000". Selain itu NaN, supaya salah ketik tidak diam-diam jadi angka lain.
+function angka(s) {
+  s = String(s).trim().replace(/^rp\.?\s*/i, '');
+  return /^\d+$|^\d{1,3}(\.\d{3})+$/.test(s) ? Number(s.replace(/\./g, '')) : NaN;
+}
+const bulatPositif = (n, maks) => Number.isSafeInteger(n) && n > 0 && n <= maks;
+const MAKS_QTY = 1e4, MAKS_HARGA = 1e9;
+// Jumlah barang boleh pecahan sampai dua angka di belakang koma: "2,5", "0,75", "1.250,5". Titik dibaca sebagai koma kalau bukan pemisah ribuan.
+function angkaQty(s) {
+  s = String(s).trim();
+  const m = s.match(/^(\d+|\d{1,3}(?:\.\d{3})+)(?:,(\d{1,2}))?$/) || s.match(/^(\d+)\.(\d{1,2})$/);
+  return m ? Number(m[1].replace(/\./g, '') + '.' + (m[2] || 0)) : NaN;
+}
+const qtySah = n => typeof n === 'number' && n > 0 && n <= MAKS_QTY;
+const fmtKoma = n => { const [bulat, pecahan] = String(n).split('.'); return fmt(bulat) + (pecahan ? ',' + pecahan : ''); };
+// Jumlah dan persen dihitung sebagai bilangan bulat perseratus, lalu dibulatkan sekali ke rupiah terdekat.
+const nilaiBaris = i => Math.round(Math.round(i.qty * 100) * i.harga / 100);
+const persenDari = (n, p) => { const s = Math.round(p * 100); return Math.floor(n / 1e4) * s + Math.round(n % 1e4 * s / 1e4); };
+function terbilang(n) {
+  const S = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+  const t = x => x < 12 ? S[x] : x < 20 ? S[x - 10] + ' belas' : x < 100 ? S[Math.floor(x / 10)] + ' puluh ' + t(x % 10)
+    : x < 200 ? 'seratus ' + t(x - 100) : x < 1e3 ? S[Math.floor(x / 100)] + ' ratus ' + t(x % 100) : x < 2e3 ? 'seribu ' + t(x - 1e3) : besar(x);
+  const besar = x => { const [b, nama] = [[1e12, 'triliun'], [1e9, 'miliar'], [1e6, 'juta'], [1e3, 'ribu']].find(([k]) => x >= k); return t(Math.floor(x / b)) + ` ${nama} ` + t(x % b); };
+  return (n ? t(n).replace(/\s+/g, ' ').trim() : 'nol') + ' rupiah';
+}
+
+const dua = n => String(n).padStart(2, '0');
+const hariKe = d => d.getFullYear() + '-' + dua(d.getMonth() + 1) + '-' + dua(d.getDate());
+const hariIni = () => hariKe(new Date());
+const dariHari = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const geser = (s, n) => { const d = dariHari(s); d.setDate(d.getDate() + n); return hariKe(d); };
+const selisih = (a, b) => Math.round((dariHari(a) - dariHari(b)) / 864e5);
+const tglSah = s => /^\d{4}-\d\d-\d\d$/.test(s) && hariKe(dariHari(s)) === s;
+const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const tgl = s => { const d = dariHari(s); return `${d.getDate()} ${BULAN[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`; };
+const tglDekat = s => s.slice(0, 4) === hariIni().slice(0, 4) ? tgl(s).slice(0, -5) : tgl(s); // tanpa tahun kalau masih tahun ini
+const tglPanjang = s => { const d = dariHari(s); return `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`; };
+const tglHari = s => HARI[dariHari(s).getDay()] + ', ' + tglPanjang(s);
+const jam = s => s.replace(':', '.');
+const hpRapi = s => {
+  let d = String(s).replace(/[\s().-]/g, '');
+  if (d === '') return '';
+  d = d.replace(/^(\+|00)?620?/, '0'); // orang juga menulis +62 0812
+  return /^0[1-9]\d{7,12}$/.test(d) ? d.match(/.{1,4}/g).join('-') : null;
+};
+
+/* ---------- Data ---------- */
+const KUNCI = 'contoh-adem-penawaran-v1';
+const HARGA = [ // jenis, nama, satuan, harga
+  ['barang', 'AC split ½ PK', 'unit', 3150000], ['barang', 'AC split ¾ PK', 'unit', 3450000], ['barang', 'AC split 1 PK', 'unit', 3950000],
+  ['barang', 'AC split 1½ PK', 'unit', 5150000], ['barang', 'AC split 2 PK', 'unit', 6750000], ['barang', 'Pipa tembaga dan isolasi', 'meter', 120000],
+  ['barang', 'Kabel listrik 3 x 2,5', 'meter', 18000], ['barang', 'Bracket unit luar', 'pasang', 95000],
+  ['jasa', 'Pasang AC ½ sampai 1 PK', 'titik', 350000], ['jasa', 'Pasang AC 1½ sampai 2 PK', 'titik', 450000], ['jasa', 'Bongkar AC lama', 'unit', 200000],
+  ['jasa', 'Cuci AC', 'unit', 85000], ['jasa', 'Tambah freon', 'unit', 175000]
+];
+const CATATAN = 'Pemasangan dijadwalkan setelah uang muka kami terima.\nHarga belum termasuk tambah daya listrik.';
+let db, simpananRusak = false;
+
+function dataContoh() {
+  const ini = hariIni(), h = n => geser(ini, n);
+  const d = { v: 1, contohDari: ini, diubah: false, urut: 0, no: { PN: 0, PS: 0, TG: 0 }, pelanggan: [], penawaran: [], pesanan: [], tagihan: [] };
+  const id = x => x + (++d.urut), no = x => x + '-' + String(++d.no[x]).padStart(4, '0');
+  d.pelanggan = ['Klinik Contoh', 'Kafe Contoh', 'Kos Contoh', 'Hotel Contoh', 'Sekolah Contoh', 'Apotek Contoh', 'Kantor Contoh', 'Rumah Bu Contoh']
+    .map((nama, i) => ({ id: id('C'), nama, hp: '0800-0000-000' + (i + 1), alamat: `Jalan Contoh No. ${11 + i * 6}, Kota Contoh` }));
+  // Semua angka hari dihitung dari hari ini. isi: [nomor di HARGA, jumlah].
+  // tagih: [persen uang muka atau 0 untuk sisanya, dibuat, jatuh tempo, dibayar (true = penuh), hari bayar]
+  const Q = [
+    { c: 3, buat: -38, batas: -24, isi: [[2, 6], [5, 30], [7, 6], [8, 6]], persen: 5, setuju: -34, pesan: -34, jadwal: [-27, '08:00', 'Teknisi A'], selesai: -26, tagih: [[50, -34, -29, true, -31], [0, -26, -12, 5000000, -11]] },
+    { c: 4, buat: -33, batas: -18, isi: [[3, 4], [5, 24], [7, 4], [9, 4]], potongan: 500000, setuju: -28, pesan: -28, jadwal: [-21, '08:00', 'Teknisi B'], selesai: -20, tagih: [[50, -28, -23, true, -25], [0, -20, -6, true, -9]] },
+    { c: 1, buat: -27, batas: -13, isi: [[4, 2], [5, 10], [9, 2]], setuju: -24, pesan: -24, jadwal: [-15, '13:00', 'Teknisi A'], selesai: -15, tagih: [[0, -15, -5]] },
+    { c: 2, buat: -23, batas: -9, isi: [[0, 5], [7, 5], [8, 5]], persen: 3 },
+    { c: 6, buat: -20, batas: -6, isi: [[2, 3], [5, 12], [8, 3], [10, 3]], potongan: 300000, setuju: -17, pesan: -17, jadwal: [-9, '09:00', 'Teknisi B'], selesai: -8, tagih: [[50, -17, -12, true, -14], [0, -8, 4]] },
+    { c: 7, buat: -17, batas: -3, isi: [[2, 1], [5, 5], [8, 1]], tolak: -14 },
+    { c: 0, buat: -13, batas: 1, isi: [[3, 2], [5, 8], [7, 2], [9, 2]], setuju: -9, pesan: -9, jadwal: [0, '09:00', 'Teknisi A'], tagih: [[50, -9, -4, true, -7]] },
+    { c: 5, buat: -11, batas: 3, isi: [[1, 2], [5, 9], [8, 2]], potongan: 200000, setuju: -9, pesan: -9, jadwal: [-2, '14:00', 'Teknisi B'], selesai: -2, tagih: [[50, -9, -4, true, -8]] },
+    { c: 2, buat: -10, batas: 4, isi: [[0, 4], [5, 16], [7, 4], [8, 4]], persen: 5, setuju: -6, pesan: -6, tagih: [[50, -6, -2]] },
+    { c: 4, buat: -8, batas: 2, isi: [[11, 12], [12, 4]] },
+    { c: 3, buat: -6, batas: 8, isi: [[4, 3], [5, 21], [9, 3], [10, 3]], potongan: 750000 },
+    { c: 1, buat: -5, batas: 9, isi: [[11, 6], [12, 2]] },
+    { c: 6, buat: -4, batas: 10, isi: [[2, 2], [5, 10], [7, 2], [8, 2]], setuju: -1 },
+    { c: 0, buat: -3, batas: 0, isi: [[2, 1], [5, 4], [8, 1], [10, 1]] },
+    { c: 7, buat: -3, batas: 11, isi: [[1, 1], [5, 5], [7, 1], [8, 1]], setuju: -2, pesan: -2 },
+    { c: 5, buat: -1, batas: 13, isi: [[1, 1], [5, 3], [8, 1]] },
+    { c: 2, buat: 0, batas: 14, isi: [[0, 2], [5, 8], [7, 2], [8, 2]], draf: true }
+  ];
+  for (const s of Q) {
+    const items = s.isi.map(([n, qty]) => { const [jenis, nama, satuan, harga] = HARGA[n]; return { jenis, nama, satuan, qty, harga }; });
+    const sub = subtotal({ items }), persen = s.persen || 0, potongan = persen ? persenDari(sub, persen) : s.potongan || 0, nilai = sub - potongan;
+    const q = {
+      id: id('N'), no: no('PN'), pelangganId: d.pelanggan[s.c].id, tgl: h(s.buat), kirim: s.draf ? null : h(s.buat), berlaku: h(s.batas), items, potongan, persen, catatan: CATATAN,
+      status: s.draf ? 'Draf' : s.setuju ? 'Disetujui' : s.tolak ? 'Ditolak' : 'Terkirim', jawab: s.setuju || s.tolak ? h(s.setuju || s.tolak) : null,
+      riwayat: [[h(s.buat), 'Draf dibuat'], ...s.draf ? [] : [[h(s.buat), 'Dikirim']], ...s.setuju ? [[h(s.setuju), 'Disetujui']] : [], ...s.tolak ? [[h(s.tolak), 'Ditolak']] : []]
+    };
+    d.penawaran.push(q);
+    if (!s.pesan) continue;
+    const p = {
+      id: id('S'), no: no('PS'), penawaranId: q.id, pelangganId: q.pelangganId, tgl: h(s.pesan), items: structuredClone(items), potongan, persen,
+      status: s.selesai ? 'Selesai' : s.jadwal ? 'Terjadwal' : 'Belum dijadwalkan', jadwal: s.jadwal ? { tgl: h(s.jadwal[0]), jam: s.jadwal[1], teknisi: s.jadwal[2] } : null, selesai: s.selesai ? h(s.selesai) : null,
+      riwayat: [[h(s.pesan), 'Dibuat dari ' + q.no], ...s.jadwal ? [[h(s.pesan), `Dijadwalkan ${tgl(h(s.jadwal[0]))}, jam ${jam(s.jadwal[1])}`]] : [], ...s.selesai ? [[h(s.selesai), 'Selesai dipasang']] : []]
+    };
+    d.pesanan.push(p); q.riwayat.push([h(s.pesan), 'Menjadi pesanan ' + p.no]);
+    let sisanya = nilai;
+    for (const [um, buat, tempo, bayar, hariBayar] of s.tagih || []) {
+      const jumlah = um ? persenDari(nilai, um) : sisanya, pertama = sisanya === nilai;
+      sisanya -= jumlah;
+      d.tagihan.push({
+        id: id('T'), no: '', pesananId: p.id, pelangganId: p.pelangganId, jenis: um ? 'Uang muka' : pertama ? 'Tagihan penuh' : 'Pelunasan', tgl: h(buat), tempo: h(tempo), jumlah,
+        bayar: bayar ? [{ tgl: h(hariBayar), jumlah: bayar === true ? jumlah : bayar, cara: 'Transfer' }] : [], batal: false
+      });
+    }
+  }
+  // Nomor tagihan urut menurut tanggal dibuatnya, bukan menurut pesanannya.
+  for (const t of d.tagihan.sort((a, b) => perTgl([a.tgl], [b.tgl]))) {
+    t.no = no('TG');
+    d.pesanan.find(p => p.id === t.pesananId).riwayat.push([t.tgl, `${t.jenis} ditagih, ${t.no}`]);
+  }
+  for (const p of d.pesanan) p.riwayat.sort(perTgl);
+  return d;
+}
+const perTgl = (a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; // [tanggal, keterangan]
+// Data tersimpan bisa rusak. Satu isian yang janggal cukup untuk membuat halaman kosong, jadi semuanya diperiksa sebelum dipakai.
+function utuh(d) {
+  const teks = s => typeof s === 'string', tanggal = s => teks(s) && tglSah(s), bulat = n => Number.isSafeInteger(n) && n >= 0, ada = (tabel, id) => d[tabel].some(x => x.id === id);
+  const umum = x => teks(x.id) && teks(x.no) && tanggal(x.tgl) && ada('pelanggan', x.pelangganId), riwayat = x => x.riwayat.every(([t, ket]) => tanggal(t) && teks(ket));
+  const isi = x => x.items.length > 0 && x.items.every(i => ['barang', 'jasa'].includes(i.jenis) && teks(i.nama) && teks(i.satuan) && qtySah(i.qty) && bulatPositif(i.harga, MAKS_HARGA)) && bulat(x.potongan) && x.potongan < subtotal(x) && x.persen >= 0;
+  try {
+    return d.v === 1 && [d.urut, d.no.PN, d.no.PS, d.no.TG].every(bulat) && d.pelanggan.every(c => [c.id, c.nama, c.hp, c.alamat].every(teks))
+      && d.penawaran.every(q => umum(q) && isi(q) && riwayat(q) && teks(q.catatan) && tanggal(q.berlaku) && ['Draf', 'Terkirim', 'Disetujui', 'Ditolak'].includes(q.status)
+        && (q.kirim == null ? q.status === 'Draf' : tanggal(q.kirim)) && (q.jawab == null ? ['Draf', 'Terkirim'].includes(q.status) : tanggal(q.jawab)))
+      && d.pesanan.every(p => umum(p) && isi(p) && riwayat(p) && ada('penawaran', p.penawaranId) && ['Belum dijadwalkan', 'Terjadwal', 'Selesai', 'Dibatalkan'].includes(p.status)
+        && (p.jadwal == null ? p.status !== 'Terjadwal' : tanggal(p.jadwal.tgl) && teks(p.jadwal.jam) && teks(p.jadwal.teknisi)) && (p.selesai == null ? p.status !== 'Selesai' : tanggal(p.selesai)))
+      && d.tagihan.every(t => umum(t) && ada('pesanan', t.pesananId) && teks(t.jenis) && tanggal(t.tempo) && bulatPositif(t.jumlah, Number.MAX_SAFE_INTEGER)
+        && t.bayar.every(b => tanggal(b.tgl) && teks(b.cara) && bulatPositif(b.jumlah, t.jumlah)) && dibayar(t) <= t.jumlah);
+  } catch { return false; } // kosong, bukan objek, atau ada bagian yang hilang
+}
+const TAK_TERSIMPAN = 'Browser ini menolak menyimpan data, jadi perubahan hilang saat halaman ditutup.';
+function simpan() {
+  let gagal = false;
+  try { localStorage.setItem(KUNCI, JSON.stringify(db)); } catch { gagal = true; }
+  if (gagal && !simpananRusak) kabar(TAK_TERSIMPAN);
+  simpananRusak = gagal;
+  $('#simpanan').textContent = gagal ? TAK_TERSIMPAN : 'Data tersimpan di browser ini saja, tidak dikirim ke mana pun.';
+}
+function muat() {
+  if (simpananRusak && db) return;
+  let teks = null, d = null;
+  try { teks = localStorage.getItem(KUNCI); d = JSON.parse(teks); } catch { /* bukan JSON, atau penyimpanan dimatikan */ }
+  const sah = utuh(d);
+  // Data contoh yang belum disentuh dibuat ulang tiap ganti hari supaya beranda selalu berisi.
+  if (sah && (d.diubah || d.contohDari === hariIni())) { db = d; return; }
+  db = dataContoh(); simpan();
+  if (teks && !sah) kabar('Data yang tersimpan di browser ini rusak, jadi diganti dengan data contoh.');
+}
+// Selalu mulai dari data tersimpan, jadi dua tab tidak saling menimpa. Kalau ditolak, tidak ada yang berubah.
+function ubah(fn) {
+  muat();
+  const semula = JSON.stringify(db);
+  try { const hasil = fn(); db.diubah = true; simpan(); return hasil; }
+  catch (e) { db = JSON.parse(semula); throw e; }
+}
+
+/* ---------- Aturan usaha ---------- */
+class Tolak extends Error { constructor(pesan, isian) { super(pesan); this.isian = isian; } }
+const ID = h => h + (++db.urut);
+const nomor = j => j + '-' + String(++db.no[j]).padStart(4, '0');
+const cari = (tabel, id) => db[tabel].find(x => x.id === id);
+const plg = d => cari('pelanggan', d.pelangganId);
+const subtotal = d => jumlahkan(d.items, nilaiBaris);
+const total = d => subtotal(d) - d.potongan;
+const statusTawar = q => q.status === 'Terkirim' && q.berlaku < hariIni() ? 'Kedaluwarsa' : q.status;
+const pesananDari = q => db.pesanan.find(p => p.penawaranId === q.id);
+const tagihanDari = p => db.tagihan.filter(t => t.pesananId === p.id && !t.batal);
+const tertagih = p => jumlahkan(tagihanDari(p), t => t.jumlah);
+const sisaTagih = p => p.status === 'Dibatalkan' ? 0 : total(p) - tertagih(p);
+const dibayar = t => jumlahkan(t.bayar, b => b.jumlah);
+const sisa = t => t.batal ? 0 : t.jumlah - dibayar(t);
+const lewat = t => sisa(t) > 0 && t.tempo < hariIni();
+const statusTagihan = t => t.batal ? 'Dibatalkan' : sisa(t) === 0 ? 'Lunas' : lewat(t) ? 'Lewat jatuh tempo' : dibayar(t) ? 'Dibayar sebagian' : 'Belum dibayar';
+// Sebutannya tidak boleh kembar, misalnya sesudah satu tagihan dibatalkan lalu dibuat lagi.
+function jenisTagihan(p, jumlah) {
+  const ada = tagihanDari(p).map(t => t.jenis);
+  if (jumlah === sisaTagih(p) && !ada.includes('Pelunasan')) return ada.length ? 'Pelunasan' : 'Tagihan penuh';
+  if (!ada.length) return 'Uang muka';
+  let n = 2;
+  while (ada.includes('Termin ' + n)) n++;
+  return 'Termin ' + n;
+}
+const utang = c => jumlahkan(db.tagihan.filter(t => t.pelangganId === c.id), sisa);
+const belumDitagih = c => jumlahkan(db.pesanan.filter(p => p.pelangganId === c.id), sisaTagih);
+
+// "250.000" berarti rupiah, "5%" atau "2,5%" berarti persen dari subtotal, kosong berarti tanpa potongan.
+function bacaPotongan(s, sub) {
+  s = String(s).trim();
+  if (!s) return { potongan: 0, persen: 0 };
+  const m = s.match(/^(\d{1,3})(?:[.,](\d{1,2}))?\s*%$/), n = angka(s);
+  if (!m) return Number.isSafeInteger(n) ? { potongan: n, persen: 0 } : null;
+  const persen = Number(m[1] + '.' + (m[2] || 0));
+  return { potongan: persenDari(sub, persen), persen };
+}
+// Tanggal kejadian: tidak sebelum dokumennya dibuat dan tidak sesudah hari ini.
+const salahTgl = (s, sejak) => tglSah(s) && s >= sejak && s <= hariIni() ? '' : sejak < hariIni() ? `Isi tanggal dari ${tgl(sejak)} sampai hari ini.` : 'Isi tanggal hari ini.';
+const salahJumlah = (n, contoh) => n === 0 ? 'Jumlahnya harus lebih dari Rp0.' : `Isi jumlah dengan angka, misalnya ${contoh}.`;
+function periksaPelanggan(id, d, e) {
+  const nama = d.nama.trim(), hp = hpRapi(d.hp), alamat = d.alamat.trim();
+  if (!nama) e.nama = 'Isi nama pelanggan.';
+  else if (db.pelanggan.some(c => c.id !== id && c.nama.toLowerCase() === nama.toLowerCase())) e.nama = 'Nama ini sudah ada di daftar pelanggan.';
+  if (hp === null) e.hp = 'Nomor belum benar. Contoh: 0800-0000-0001.';
+  return { nama, hp, alamat };
+}
+function simpanPelanggan(id, d) {
+  return ubah(() => {
+    const e = {}, isi = periksaPelanggan(id, d, e);
+    if (Object.keys(e).length) throw new Tolak('', e);
+    let c = id && cari('pelanggan', id);
+    if (c) Object.assign(c, isi); else db.pelanggan.push(c = { id: ID('C'), ...isi });
+    return c;
+  });
+}
+function simpanPenawaran(id, d) { // d.items: [{k, pilih, nama, satuan, jenis, qty, harga}], k = penanda baris di formulir
+  return ubah(() => {
+    let q = id && cari('penawaran', id);
+    if (id && (!q || q.status !== 'Draf')) throw new Tolak('Penawaran ini bukan draf lagi, jadi isinya tidak bisa diubah.');
+    const e = {}, baru = d.pelangganId === 'baru' && periksaPelanggan(null, d, e);
+    if (!baru && !cari('pelanggan', d.pelangganId)) e.pelangganId = 'Pilih pelanggan.';
+    if (!tglSah(d.berlaku) || d.berlaku < hariIni()) e.berlaku = 'Isi tanggal hari ini atau sesudahnya.';
+    const items = d.items.map(i => {
+      const [jenis, nama, satuan] = i.pilih === 'sendiri' ? [i.jenis === 'jasa' ? 'jasa' : 'barang', i.nama.trim(), i.satuan.trim()] : HARGA[i.pilih] || [];
+      const qty = angkaQty(i.qty), harga = angka(i.harga);
+      if (!jenis) e['brg-' + i.k] = 'Pilih barang atau jasa.';
+      else {
+        if (!nama) e['nama-' + i.k] = 'Isi namanya.';
+        if (!satuan) e['sat-' + i.k] = 'Isi satuan.';
+      }
+      if (!qtySah(qty)) e['qty-' + i.k] = qty > MAKS_QTY ? `Paling banyak ${fmt(MAKS_QTY)}.` : qty === 0 ? 'Harus lebih dari 0.' : 'Isi angka, misalnya 2,5.';
+      if (!bulatPositif(harga, MAKS_HARGA)) e['hrg-' + i.k] = harga > MAKS_HARGA ? `Paling besar ${rp(MAKS_HARGA)}.` : 'Isi harga.';
+      else if (qtySah(qty) && !nilaiBaris({ qty, harga })) e['hrg-' + i.k] = 'Nilainya kurang dari Rp1.';
+      return { jenis, nama, satuan, qty, harga };
+    });
+    const sub = subtotal({ items }), pot = bacaPotongan(d.potongan, sub);
+    if (!pot) e.potongan = 'Isi rupiah atau persen, misalnya 250.000 atau 2,5%.';
+    else if (pot.potongan && pot.potongan >= sub) e.potongan = 'Potongan harus lebih kecil dari subtotal' + (sub ? ', ' + rp(sub) + '.' : '.');
+    if (Object.keys(e).length) throw new Tolak('', e);
+    if (!items.length) throw new Tolak('Tambahkan minimal satu barang atau jasa.');
+    let pelangganId = d.pelangganId;
+    if (baru) { pelangganId = ID('C'); db.pelanggan.push({ id: pelangganId, ...baru }); }
+    const isi = { pelangganId, berlaku: d.berlaku, items, ...pot, catatan: d.catatan.trim() };
+    if (q) Object.assign(q, isi);
+    else db.penawaran.push(q = { id: ID('N'), no: nomor('PN'), tgl: hariIni(), kirim: null, status: 'Draf', jawab: null, ...isi, riwayat: [[hariIni(), 'Draf dibuat']] });
+    return q;
+  });
+}
+// Mengubah status penawaran hanya kalau statusnya masih seperti yang dilihat pengguna.
+function ubahPenawaran(id, boleh, fn) {
+  return ubah(() => {
+    const q = cari('penawaran', id);
+    if (!q) throw new Tolak('Penawaran tidak ditemukan.');
+    if (!boleh.includes(statusTawar(q))) throw new Tolak(statusTawar(q) === 'Kedaluwarsa' ? 'Masa berlaku penawaran ini sudah habis. Perpanjang dulu.' : `Status ${q.no} sudah ${statusTawar(q)}.`);
+    fn(q); return q;
+  });
+}
+const catat = (d, ket) => d.riwayat.push([hariIni(), ket]);
+const kirimPenawaran = id => ubahPenawaran(id, ['Draf'], q => {
+  if (q.berlaku < hariIni()) throw new Tolak('Tanggal berlakunya sudah lewat. Ubah dulu isinya.');
+  q.status = 'Terkirim'; q.kirim = hariIni(); catat(q, 'Dikirim');
+});
+const jawabPenawaran = (id, status) => ubahPenawaran(id, status === 'Ditolak' ? ['Terkirim', 'Kedaluwarsa'] : ['Terkirim'], q => { q.status = status; q.jawab = hariIni(); catat(q, status); });
+const urungkanJawaban = id => ubahPenawaran(id, ['Disetujui', 'Ditolak'], q => {
+  if (pesananDari(q)) throw new Tolak(`${q.no} sudah menjadi pesanan ${pesananDari(q).no}.`);
+  q.status = 'Terkirim'; q.jawab = null; catat(q, 'Dikembalikan ke Terkirim');
+});
+const perpanjang = (id, sampai) => ubahPenawaran(id, ['Terkirim', 'Kedaluwarsa'], q => {
+  if (!tglSah(sampai) || sampai < hariIni() || sampai <= q.berlaku) throw new Tolak('', { berlaku: `Isi tanggal sesudah ${tgl(q.berlaku < hariIni() ? geser(hariIni(), -1) : q.berlaku)}.` });
+  q.berlaku = sampai; catat(q, 'Diperpanjang sampai ' + tgl(sampai));
+});
+const hapusDraf = id => ubahPenawaran(id, ['Draf'], q => { db.penawaran = db.penawaran.filter(x => x !== q); });
+function salinPenawaran(id) {
+  return ubah(() => {
+    const a = cari('penawaran', id);
+    if (!a) throw new Tolak('Penawaran tidak ditemukan.');
+    const q = { ...structuredClone(a), id: ID('N'), no: nomor('PN'), tgl: hariIni(), kirim: null, jawab: null, status: 'Draf', berlaku: geser(hariIni(), 14), riwayat: [[hariIni(), 'Disalin dari ' + a.no]] };
+    db.penawaran.push(q);
+    return q;
+  });
+}
+function jadikanPesanan(id) {
+  return ubah(() => {
+    const q = cari('penawaran', id), ada = q && pesananDari(q);
+    if (!q) throw new Tolak('Penawaran tidak ditemukan.');
+    if (ada) throw new Tolak(`${q.no} sudah menjadi pesanan ${ada.no}. Satu penawaran hanya bisa menjadi satu pesanan.`);
+    if (q.status !== 'Disetujui') throw new Tolak('Penawaran ini belum disetujui pelanggan.');
+    const p = { id: ID('S'), no: nomor('PS'), penawaranId: id, pelangganId: q.pelangganId, tgl: hariIni(), items: structuredClone(q.items), potongan: q.potongan, persen: q.persen, status: 'Belum dijadwalkan', jadwal: null, selesai: null, riwayat: [[hariIni(), 'Dibuat dari ' + q.no]] };
+    db.pesanan.push(p); catat(q, 'Menjadi pesanan ' + p.no);
+    return p;
+  });
+}
+function ubahPesanan(id, boleh, fn) {
+  return ubah(() => {
+    const p = cari('pesanan', id);
+    if (!p) throw new Tolak('Pesanan tidak ditemukan.');
+    if (!boleh.includes(p.status)) throw new Tolak(`Status ${p.no} sudah ${p.status}.`);
+    fn(p); return p;
+  });
+}
+const aturJadwal = (id, d) => ubahPesanan(id, ['Belum dijadwalkan', 'Terjadwal'], p => {
+  if (!tglSah(d.tgl) || d.tgl < hariIni()) throw new Tolak('', { tgl: 'Isi tanggal hari ini atau sesudahnya.' });
+  p.jadwal = { tgl: d.tgl, jam: d.jam, teknisi: d.teknisi.trim() }; p.status = 'Terjadwal'; catat(p, `Dijadwalkan ${tgl(d.tgl)}, jam ${jam(d.jam)}`);
+});
+const selesaikan = (id, kapan) => ubahPesanan(id, ['Terjadwal'], p => {
+  if (salahTgl(kapan, p.tgl)) throw new Tolak('', { tgl: salahTgl(kapan, p.tgl) });
+  p.status = 'Selesai'; p.selesai = kapan; p.riwayat.push([kapan, 'Selesai dipasang']); p.riwayat.sort(perTgl);
+});
+const batalkanPesanan = id => ubahPesanan(id, ['Belum dijadwalkan', 'Terjadwal'], p => {
+  if (tagihanDari(p).length) throw new Tolak('Pesanan ini sudah punya tagihan. Batalkan tagihannya dulu.');
+  p.status = 'Dibatalkan'; catat(p, 'Dibatalkan');
+});
+function buatTagihan(pesananId, d) {
+  return ubah(() => {
+    const p = cari('pesanan', pesananId);
+    if (!p || p.status === 'Dibatalkan') throw new Tolak('Pesanan ini sudah dibatalkan.');
+    const e = {}, batas = sisaTagih(p);
+    if (!bulatPositif(d.jumlah, Number.MAX_SAFE_INTEGER)) e.jumlah = salahJumlah(d.jumlah, '2.500.000');
+    else if (d.jumlah > batas) e.jumlah = batas ? `Lebih besar dari nilai yang belum ditagih, ${rp(batas)}.` : 'Seluruh nilai pesanan sudah ditagih.';
+    if (!tglSah(d.tempo) || d.tempo < hariIni()) e.tempo = 'Isi tanggal hari ini atau sesudahnya.';
+    if (Object.keys(e).length) throw new Tolak('', e);
+    const t = { id: ID('T'), no: nomor('TG'), pesananId, pelangganId: p.pelangganId, jenis: jenisTagihan(p, d.jumlah), tgl: hariIni(), tempo: d.tempo, jumlah: d.jumlah, bayar: [], batal: false };
+    db.tagihan.push(t); catat(p, `${t.jenis} ditagih, ${t.no}`);
+    return t;
+  });
+}
+function ubahTagihan(id, fn) {
+  return ubah(() => {
+    const t = cari('tagihan', id);
+    if (!t || t.batal) throw new Tolak('Tagihan ini sudah dibatalkan.');
+    fn(t); return t;
+  });
+}
+const catatBayar = (id, d) => ubahTagihan(id, t => {
+  const e = {};
+  if (!bulatPositif(d.jumlah, Number.MAX_SAFE_INTEGER)) e.jumlah = salahJumlah(d.jumlah, '500.000');
+  else if (d.jumlah > sisa(t)) e.jumlah = sisa(t) ? `Lebih besar dari sisa tagihan, ${rp(sisa(t))}.` : 'Tagihan ini sudah lunas.';
+  if (salahTgl(d.tgl, t.tgl)) e.tgl = salahTgl(d.tgl, t.tgl);
+  if (Object.keys(e).length) throw new Tolak('', e);
+  t.bayar.push({ tgl: d.tgl, jumlah: d.jumlah, cara: d.cara });
+});
+const hapusBayar = (id, n) => ubahTagihan(id, t => {
+  if (!t.bayar[n]) throw new Tolak('Pembayaran ini sudah dihapus.');
+  t.bayar.splice(n, 1);
+});
+const batalkanTagihan = id => ubahTagihan(id, t => {
+  if (t.bayar.length) throw new Tolak('Tagihan ini sudah ada pembayarannya. Hapus dulu catatan pembayarannya.');
+  t.batal = true; catat(cari('pesanan', t.pesananId), t.no + ' dibatalkan');
+});
+
+// Satu-satunya sumber isi beranda dan angka LED di atas. n = jumlah hari, panas = hari terakhir atau sudah lewat.
+const MENUNGGU = 3, HAMPIR = 3;
+function tindakan() {
+  const ini = hariIni(), kirim = db.penawaran.filter(q => statusTawar(q) === 'Terkirim'), hampir = q => selisih(q.berlaku, ini) <= HAMPIR;
+  const urut = a => a.sort((x, y) => y.n - x.n), baris = (jenis, d, n, sat, uang, ket, panas) => ({ ke: `#/${jenis}/${d.id}`, n, sat, panas, nama: plg(d).nama, uang, ket });
+  const tawar = (q, n, sat, ket, panas) => baris('penawaran', q, n, sat, total(q), `${q.no}, ${ket}`, panas);
+  return [
+    ['penawaran', 'Penawaran', 'Tidak ada penawaran yang perlu ditindak hari ini.', [
+      ['Hampir habis masa berlaku', urut(kirim.filter(hampir).map(q => { const n = selisih(q.berlaku, ini); return tawar(q, n, 'hari lagi', 'berlaku sampai ' + (n ? tglDekat(q.berlaku) : 'hari ini'), !n); })).reverse()],
+      [`Belum dijawab lebih dari ${MENUNGGU} hari`, urut(kirim.filter(q => !hampir(q) && selisih(ini, q.kirim) > MENUNGGU).map(q => tawar(q, selisih(ini, q.kirim), 'hari', 'dikirim ' + tglDekat(q.kirim))))],
+      ['Disetujui, belum jadi pesanan', urut(db.penawaran.filter(q => q.status === 'Disetujui' && !pesananDari(q)).map(q => tawar(q, selisih(ini, q.jawab), 'hari', 'disetujui ' + tglDekat(q.jawab))))]
+    ]],
+    ['pesanan', 'Pesanan', 'Tidak ada pesanan yang perlu dijadwalkan atau dipasang hari ini.', [
+      ['Harus dijadwalkan', urut(db.pesanan.filter(p => p.status === 'Belum dijadwalkan').map(p => baris('pesanan', p, selisih(ini, p.tgl), 'hari', total(p), `${p.no}, masuk ${tglDekat(p.tgl)}`)))],
+      ['Dipasang hari ini', db.pesanan.filter(p => p.status === 'Terjadwal' && p.jadwal.tgl === ini).sort((a, b) => a.jadwal.jam < b.jadwal.jam ? -1 : 1).map(p => baris('pesanan', p, 0, 'hari lagi', total(p), `${p.no}, jam ${jam(p.jadwal.jam)}${p.jadwal.teknisi && ', ' + p.jadwal.teknisi}`, true))],
+      ['Jadwal lewat, belum selesai', urut(db.pesanan.filter(p => p.status === 'Terjadwal' && p.jadwal.tgl < ini).map(p => baris('pesanan', p, selisih(ini, p.jadwal.tgl), 'hari lewat', total(p), `${p.no}, jadwalnya ${tglDekat(p.jadwal.tgl)}`, true)))]
+    ]],
+    ['tagihan', 'Tagihan', 'Tidak ada tagihan yang lewat jatuh tempo.', [
+      ['Lewat jatuh tempo', urut(db.tagihan.filter(lewat).map(t => baris('tagihan', t, selisih(ini, t.tempo), 'hari lewat', sisa(t), `${t.no}, ${t.jenis.toLowerCase()}, tempo ${tglDekat(t.tempo)}`, true)))],
+      ['Selesai dipasang, belum ditagih', urut(db.pesanan.filter(p => p.status === 'Selesai' && sisaTagih(p) > 0).map(p => baris('pesanan', p, selisih(ini, p.selesai), 'hari', sisaTagih(p), `${p.no}, selesai ${tglDekat(p.selesai)}`)))]
+    ]]
+  ].map(([kunci, judul, kosong, kelompok]) => ({ kunci, judul, kosong, kelompok: kelompok.filter(([, l]) => l.length), n: jumlahkan(kelompok, ([, l]) => l.length) }));
+}
+
+const salam = () => { const j = new Date().getHours(); return 'Selamat ' + (j < 11 ? 'pagi' : j < 15 ? 'siang' : j < 18 ? 'sore' : 'malam'); };
+const REKENING = 'Bank Contoh 000-000-0000 atas nama Contoh Adem';
+function teksTagih(t) {
+  const beda = selisih(hariIni(), t.tempo);
+  return [`${salam()}, Bapak/Ibu dari ${plg(t).nama}.`, '',
+    `Kami dari Contoh Adem ingin mengingatkan tagihan ${t.no} (${t.jenis.toLowerCase()}) untuk pesanan ${cari('pesanan', t.pesananId).no}.`, '',
+    `Jumlah: ${rp(t.jumlah)}`, ...(dibayar(t) ? [`Sudah dibayar: ${rp(dibayar(t))}`] : []), `Sisa: ${rp(sisa(t))}`,
+    `Jatuh tempo: ${tglPanjang(t.tempo)}${beda > 0 ? ` (lewat ${beda} hari)` : beda === 0 ? ' (hari ini)' : ''}`, '',
+    `Pembayaran ke ${REKENING}.`, 'Kalau sudah dibayar, mohon kirimkan buktinya, ya. Kalau belum, boleh kabari kami rencananya.', '', 'Terima kasih.'].join('\n');
+}
+const teksTanya = q => [`${salam()}, Bapak/Ibu dari ${plg(q).nama}.`, '',
+  `Kami dari Contoh Adem. Penawaran ${q.no} yang kami kirim tanggal ${tglPanjang(q.kirim)} sudah sempat dilihat?`, '',
+  `Totalnya ${rp(total(q))}, berlaku sampai ${tglPanjang(q.berlaku)}. Kalau ada yang mau diubah, kabari saja, ya.`, '', 'Terima kasih.'].join('\n');
+const tautanWa = (c, teks) => 'https://wa.me/62' + c.hp.replace(/\D/g, '').slice(1) + '?text=' + encodeURIComponent(teks);
+
+/* ---------- Berkas Excel ---------- */
+const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n; });
+const crc32 = b => { let c = -1; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; };
+function zip(berkas) { // [[nama, isi]], disimpan tanpa kompresi
+  const ubahan = new TextEncoder(), le = (...p) => Uint8Array.from(p.flatMap(([n, b]) => Array.from({ length: b }, (_, i) => n >>> 8 * i & 255)));
+  const badan = [], daftar = []; let pos = 0;
+  for (const [nama, teks] of berkas) {
+    const n = ubahan.encode(nama), isi = ubahan.encode(teks), umum = [[20, 2], [0x800, 2], [0, 2], [0, 2], [0x5C21, 2], [crc32(isi), 4], [isi.length, 4], [isi.length, 4], [n.length, 2], [0, 2]];
+    const kepala = le([0x04034B50, 4], ...umum);
+    daftar.push(le([0x02014B50, 4], [20, 2], ...umum, [0, 2], [0, 2], [0, 2], [0, 4], [pos, 4]), n);
+    badan.push(kepala, n, isi); pos += kepala.length + n.length + isi.length;
+  }
+  const besar = jumlahkan(daftar, x => x.length);
+  return new Blob([...badan, ...daftar, le([0x06054B50, 4], [0, 2], [0, 2], [berkas.length, 2], [berkas.length, 2], [besar, 4], [pos, 4], [0, 2])], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+// kolom: [judul, lebar, jenis], jenis: 'tgl', 'uang', 'angka', atau kosong untuk teks. Kolom uang dijumlah di baris terakhir.
+function xlsx(lembar, kolom, baris) {
+  const x = s => esc(String(s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '')), huruf = i => String.fromCharCode(65 + i), akhir = baris.length + 1;
+  const teks = (r, i, s, v) => `<c r="${huruf(i)}${r}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+  const sel = (r, i, v) => { const j = kolom[i][2]; return v == null || v === '' ? '' : j ? `<c r="${huruf(i)}${r}" s="${{ tgl: 2, uang: 3, angka: 0 }[j]}"><v>${j === 'tgl' ? selisih(v, '1899-12-30') : v}</v></c>` : teks(r, i, 0, v); };
+  const jumlah = kolom.map(([, , j], i) => j === 'uang' ? `<c r="${huruf(i)}${akhir + 1}" s="4">${baris.length ? `<f>SUM(${huruf(i)}2:${huruf(i)}${akhir})</f>` : ''}<v>${jumlahkan(baris, b => b[i])}</v></c>` : teks(akhir + 1, i, 1, i ? '' : 'Jumlah'));
+  const ns = 'http://schemas.openxmlformats.org/', xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', rel = ns + 'officeDocument/2006/relationships', utama = ns + 'spreadsheetml/2006/main', app = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  return zip([
+    ['[Content_Types].xml', `${xml}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${app}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${app}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${app}styles+xml"/></Types>`],
+    ['_rels/.rels', `${xml}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="r1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/_rels/workbook.xml.rels', `${xml}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="r1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="r2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/workbook.xml', `${xml}<workbook xmlns="${utama}" xmlns:r="${rel}"><sheets><sheet name="${x(lembar)}" sheetId="1" r:id="r1"/></sheets></workbook>`],
+    ['xl/styles.xml', `${xml}<styleSheet xmlns="${utama}"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFCFE0E5"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="6"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/><xf numFmtId="164" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left"/></xf><xf numFmtId="3" applyNumberFormat="1"/><xf numFmtId="3" fontId="1" fillId="2" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf fontId="1" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="right"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ['xl/worksheets/sheet1.xml', `${xml}<worksheet xmlns="${utama}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${kolom.map(([, l], i) => `<col min="${i + 1}" max="${i + 1}" width="${l}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${kolom.map(([judul, , j], i) => teks(1, i, j && j !== 'tgl' ? 5 : 1, judul)).join('')}</row>${baris.map((b, r) => `<row r="${r + 2}">${b.map((v, i) => sel(r + 2, i, v)).join('')}</row>`).join('')}<row r="${akhir + 1}">${jumlah.join('')}</row></sheetData><autoFilter ref="A1:${huruf(kolom.length - 1)}${akhir}"/></worksheet>`]
+  ]);
+}
+const excelPenawaran = () => xlsx('Penawaran', [['Nomor', 11], ['Pelanggan', 26], ['No. WhatsApp', 17], ['Dibuat', 12, 'tgl'], ['Dikirim', 12, 'tgl'], ['Berlaku sampai', 15, 'tgl'], ['Status', 14], ['Pesanan', 11], ['Subtotal', 15, 'uang'], ['Potongan', 13, 'uang'], ['Total', 15, 'uang']],
+  db.penawaran.map(q => [q.no, plg(q).nama, plg(q).hp, q.tgl, q.kirim, q.berlaku, statusTawar(q), pesananDari(q)?.no, subtotal(q), q.potongan, total(q)]));
+const excelTagihan = () => xlsx('Tagihan', [['Nomor', 11], ['Pelanggan', 26], ['No. WhatsApp', 17], ['Pesanan', 11], ['Jenis', 15], ['Dibuat', 12, 'tgl'], ['Jatuh tempo', 13, 'tgl'], ['Status', 19], ['Hari lewat', 11, 'angka'], ['Jumlah', 15, 'uang'], ['Dibayar', 15, 'uang'], ['Sisa', 15, 'uang']],
+  db.tagihan.filter(t => !t.batal).map(t => [t.no, plg(t).nama, plg(t).hp, cari('pesanan', t.pesananId).no, t.jenis, t.tgl, t.tempo, statusTagihan(t), lewat(t) ? selisih(hariIni(), t.tempo) : null, t.jumlah, dibayar(t), sisa(t)]));
+function unduh(nama, isi) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(isi); a.download = nama;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  kabar('File ' + nama + ' diunduh.');
+}
+
+/* ---------- Potongan tampilan ---------- */
+// Angka tujuh ruas seperti di badan AC. Ruas yang mati tetap kelihatan samar.
+const RUAS = [['a', '2,0 16,0 12.4,3.6 5.6,3.6'], ['b', '18,2 18,13.6 16.3,15.3 14.4,13.4 14.4,5.6'], ['c', '18,30 18,18.4 16.3,16.7 14.4,18.6 14.4,26.4'], ['d', '2,32 16,32 12.4,28.4 5.6,28.4'], ['e', '0,30 0,18.4 1.7,16.7 3.6,18.6 3.6,26.4'], ['f', '0,2 0,13.6 1.7,15.3 3.6,13.4 3.6,5.6'], ['g', '3,16 4.8,14.2 13.2,14.2 15,16 13.2,17.8 4.8,17.8']];
+const NYALA = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'];
+const led = n => {
+  const angka = [...String(n).padStart(2, ' ')];
+  return html`<svg class="led" viewBox="0 0 ${2 + angka.length * 23} 32" aria-hidden="true">${angka.map((c, i) => html`<g transform="translate(${4 + i * 23}) skewX(-6)">${RUAS.map(([r, titik]) => html`<polygon points="${titik}"${c !== ' ' && NYALA[c].includes(r) && new Aman(' class="on"')}/>`)}</g>`)}</svg>`;
+};
+const hari = (n, sat, panas) => html`<span class="hari ${panas && 'panas'}">${led(n)}<span class="sr">${n} </span><small>${n ? sat : 'hari ini'}</small></span>`;
+
+const WARNA = { Terkirim: 'dingin', Disetujui: 'beku', Kedaluwarsa: 'panas', 'Belum dijadwalkan': 'panas', Terjadwal: 'dingin', Selesai: 'beku', 'Belum dibayar': 'dingin', 'Dibayar sebagian': 'dingin', 'Lewat jatuh tempo': 'panas', Lunas: 'beku' };
+const cap = s => html`<span class="cap ${WARNA[s]}">${s}</span>`;
+const infoBerlaku = q => { const n = selisih(q.berlaku, hariIni()); return statusTawar(q) === 'Kedaluwarsa' ? `habis ${-n} hari lalu` : q.status === 'Terkirim' && n <= HAMPIR ? (n ? `${n} hari lagi` : 'hari ini terakhir') : ''; };
+const infoTempo = t => { const n = selisih(t.tempo, hariIni()); return !sisa(t) ? '' : n < 0 ? `lewat ${-n} hari` : n === 0 ? 'hari ini' : `${n} hari lagi`; };
+const isian = (label, nama, o = {}) => html`<div class="f ${o.kelas}"><label for="f-${nama}">${label}</label>${o.pilihan
+  ? html`<select id="f-${nama}" name="${nama}" aria-describedby="s-${nama}">${o.pilihan.map(function opsi([v, t]) { return Array.isArray(t) ? html`<optgroup label="${v}">${t.map(opsi)}</optgroup>` : html`<option value="${v}" ${String(v) === String(o.nilai) && new Aman('selected')}>${t}</option>`; })}</select>`
+  : o.tipe === 'panjang' ? html`<textarea id="f-${nama}" name="${nama}" rows="4" maxlength="${o.maks || 500}" aria-describedby="s-${nama}">${o.nilai}</textarea>`
+  : html`<input id="f-${nama}" name="${nama}" type="${o.tipe || 'text'}" value="${o.nilai ?? ''}" maxlength="${o.maks || 80}" autocomplete="off" aria-describedby="s-${nama} b-${nama}" ${new Aman(o.attr || '')}>`}
+  <small id="b-${nama}">${o.tipe === 'date' ? o.nilai && tglHari(o.nilai) : o.bantu}</small><span class="salah" id="s-${nama}"></span></div>`;
+const ANGKA = 'inputmode="numeric"';
+const lihat = (id, isi) => { $(id).innerHTML = isi; };
+const cocok = (s, q) => s.toLowerCase().includes(q.trim().toLowerCase());
+const cariDi = d => plg(d).nama + ' ' + d.no;
+
+const mur = html`<i class="mur" aria-hidden="true"></i>`;
+const papan = jalur => html`<div class="papan">${jalur.map(j => html`<section class="jalur" aria-labelledby="j-${j.kunci}"><div class="jalur-atas">${mur}<h2 id="j-${j.kunci}" tabindex="-1">${j.judul}</h2>${j.kanan}</div><div class="panel">${j.isi}</div></section>`)}</div>`;
+const barisDok = (ke, judul, ket, uang, status) => html`<li><a class="baris dok" href="${ke}"><b>${judul}</b><span class="uang">${rp(uang)}</span><span class="ket">${ket}</span>${cap(status)}</a></li>`;
+const barisTagihan = t => barisDok('#/tagihan/' + t.id, `${t.no}, ${t.jenis.toLowerCase()}`, html`${sisa(t) > 0 && sisa(t) < t.jumlah && html`sisa ${rp(sisa(t))}, `}jatuh tempo ${tgl(t.tempo)}`, t.jumlah, statusTagihan(t));
+const tidakAda = (apa, ke) => html`<h1 tabindex="-1">${apa} tidak ditemukan</h1><p style="margin:8px 0 16px">Mungkin sudah dihapus, atau data contohnya sudah dikembalikan ke awal.</p><a class="tbl" href="#/${ke}">Buka daftar ${ke}</a>`;
+
+// Alur satu pekerjaan: penawaran, pesanan, tagihan, lunas. Pipa terisi sampai tahap yang sudah tercapai.
+let mengalir = false;
+function rantai(q, kini) {
+  const p = pesananDari(q), t = p ? tagihanDari(p) : [], bayar = jumlahkan(t, dibayar), lunas = p && bayar === total(p);
+  const ke = (jenis, d, ket) => html`<a href="#/${jenis}/${d.id}" ${d.id === kini && new Aman('aria-current="page"')}><span>${d.no}</span><small>${ket}</small></a>`;
+  const tahap = [
+    ['Penawaran', true, ke('penawaran', q, statusTawar(q))],
+    ['Pesanan', p, p && ke('pesanan', p, p.status)],
+    ['Tagihan', t.length, t.length > 0 && t.map(x => ke('tagihan', x, x.jenis))],
+    ['Lunas', lunas, bayar > 0 && html`<small>${lunas ? rp(bayar) : `baru ${Math.floor(bayar * 100 / total(p)) || '<1'}% dibayar`}</small>`]
+  ];
+  const isi = html`<nav aria-label="Alur dokumen"><ol class="rantai">${tahap.map(([nama, ada, ket], i) => html`<li class="tahap ${!ada && 'belum'} ${i < 3 && !tahap[i + 1][1] && 'putus'} ${mengalir && ada && i < 3 && tahap[i + 1][1] && !tahap[i + 2]?.[1] && 'mengalir'}">${mur}<b>${nama}</b>${ket || html`<small>belum</small>`}</li>`)}</ol></nav>`;
+  mengalir = false;
+  return isi;
+}
+
+/* ---------- Lembar cetak ---------- */
+function tabelRinci(d, bawah) {
+  const kelompok = [['barang', 'Barang'], ['jasa', 'Jasa']].map(([j, nama]) => [nama, d.items.filter(i => i.jenis === j)]).filter(([, l]) => l.length);
+  return html`<table class="rinci"><thead><tr><th scope="col">Uraian</th><th scope="col" class="lap">Banyaknya</th><th scope="col" class="lap">Harga satuan</th><th scope="col">Jumlah</th></tr></thead>
+    ${kelompok.map(([nama, l]) => html`<tbody><tr class="kel"><th scope="rowgroup">${nama}</th><td class="lap"></td><td class="lap"></td><td>${rp(subtotal({ items: l }))}</td></tr>${l.map(i => html`<tr><td>${i.nama}<small class="hp">${fmtKoma(i.qty)} ${i.satuan} x ${rp(i.harga)}</small></td><td class="lap pas">${fmtKoma(i.qty)} ${i.satuan}</td><td class="lap pas">${rp(i.harga)}</td><td>${rp(nilaiBaris(i))}</td></tr>`)}</tbody>`)}
+    <tfoot>${[...(d.potongan ? [['Subtotal', subtotal(d)], [d.persen ? `Potongan harga ${fmtKoma(d.persen)}%` : 'Potongan harga', -d.potongan]] : []), ...bawah].map(([nama, n, besar]) => html`<tr class="${besar && 'besar'}"><th scope="row">${nama}</th><td class="lap"></td><td class="lap"></td><td>${rp(n)}</td></tr>`)}</tfoot></table>`;
+}
+const kertas = (judul, d, ket, untuk, data, isi) => html`<article class="kertas" aria-label="${judul} ${d.no}">
+  <header class="kop"><div class="kop-merek"><svg aria-hidden="true"><use href="#g-unit"/></svg><p><b>Contoh Adem</b>Jual dan pasang AC<br>Jalan Contoh No. 1, Kota Contoh<br>WhatsApp 0800-0000-0000</p></div><div><h2>${judul}</h2><p class="no">${d.no}</p>${ket && html`<p>${ket}</p>`}</div></header>
+  <div class="surat"><div class="untuk"><h3>${untuk}</h3><p><b>${plg(d).nama}</b>${plg(d).alamat && html`<br>${plg(d).alamat}`}${plg(d).hp && html`<br>${plg(d).hp}`}</p></div>
+  <dl class="data dl-surat">${data.map(([a, b]) => html`<dt>${a}</dt><dd>${b}</dd>`)}</dl></div>
+  ${isi}<p class="tanda-contoh">Contoh karya, data fiktif.</p></article>`;
+const kertasPenawaran = q => kertas('Penawaran', q, q.status === 'Draf' && 'Draf, belum dikirim', 'Untuk', [['Tanggal', tglPanjang(q.kirim || q.tgl)], ['Berlaku sampai', tglPanjang(q.berlaku)]],
+  html`${tabelRinci(q, [['Total', total(q), true]])}${q.catatan && html`<div class="catat"><h3>Catatan</h3>${q.catatan}</div>`}
+  <div class="teken"><div><p>Hormat kami,</p><p>Contoh Adem</p></div><div><p>Setuju dengan penawaran ini,</p><p>${plg(q).nama}</p></div></div>`);
+function kertasTagihan(t) {
+  const p = cari('pesanan', t.pesananId), lain = tagihanDari(p).filter(x => x.id !== t.id);
+  return kertas('Tagihan', t, t.batal ? 'Dibatalkan' : t.jenis, 'Ditagihkan kepada', [['Tanggal', tglPanjang(t.tgl)], ['Jatuh tempo', tglPanjang(t.tempo)], ['Pesanan', p.no]],
+    html`${tabelRinci(p, [['Nilai pesanan', total(p)], ...lain.map(x => [html`Ditagih terpisah di <span class="utuh">${x.no}</span>, ${x.jenis.toLowerCase()}`, x.jumlah]), [`Tagihan ini, ${t.jenis.toLowerCase()}`, t.jumlah, true], ...(dibayar(t) ? [['Sudah dibayar', -dibayar(t)], ['Sisa yang harus dibayar', sisa(t), true]] : [])])}
+    <div class="catat"><h3>Terbilang</h3>${sisa(t) ? terbilang(sisa(t)) : terbilang(t.jumlah) + (t.batal ? ' (tagihan ini dibatalkan)' : ', sudah lunas')}</div>
+    ${sisa(t) > 0 && html`<div class="catat"><h3>Pembayaran</h3>${REKENING}.\nTulis nomor ${t.no} di berita transfer.</div>`}
+    <div class="teken"><div></div><div><p>Hormat kami,</p><p>Contoh Adem</p></div></div>`);
+}
+
+/* ---------- Halaman ---------- */
+const saringAwal = () => ({ penawaran: { q: '', v: '' }, pesanan: { q: '', v: '' }, tagihan: { q: '', v: 'belum' }, pelanggan: { q: '' } });
+let saring = saringAwal();
+const H = {};
+
+H.beranda = () => {
+  const t = tindakan(), n = jumlahkan(t, j => j.n);
+  return html`<div class="kepala awal"><h1 tabindex="-1">Hari ini</h1><div class="deret"><a class="tbl utama" href="#/penawaran-baru">Buat penawaran</a></div><p>${tglHari(hariIni())}. ${n ? `Ada ${n} hal yang perlu ditindak.` : 'Tidak ada yang perlu ditindak.'}</p></div>
+  <ol class="rantai tiga">${t.map((j, i) => html`<li class="tahap ${i === 2 && 'terus'}">${mur}<b aria-hidden="true">${j.judul}</b><small aria-hidden="true">${j.n} hal</small><button type="button" data-aksi="ke-jalur" data-id="${j.kunci}"><span class="sr">Ke ${j.judul}, ${j.n} hal</span></button></li>`)}</ol>
+  ${papan(t.map(j => ({ ...j, kanan: html`<a href="#/${j.kunci}">Semua ${j.judul.toLowerCase()}</a>`, isi: j.n ? j.kelompok.map(([judul, l]) => html`<h3>${judul} <span>${l.length}</span></h3><ul>${l.map(b => html`<li><a class="baris" href="${b.ke}">${hari(b.n, b.sat, b.panas)}<b>${b.nama}</b><span class="uang">${rp(b.uang)}</span><span class="ket">${b.ket}</span></a></li>`)}</ul>`) : html`<p class="kosong">${j.kosong}</p>` })))}`;
+};
+
+const PILAH = {
+  penawaran: [['', 'Semua', () => true], ...['Draf', 'Terkirim', 'Disetujui', 'Ditolak', 'Kedaluwarsa'].map(s => [s, s, q => statusTawar(q) === s])],
+  pesanan: [['', 'Semua', () => true], ...['Belum dijadwalkan', 'Terjadwal', 'Selesai', 'Dibatalkan'].map(s => [s, s, p => p.status === s])],
+  tagihan: [['belum', 'Belum lunas', t => sisa(t) > 0], ['lewat', 'Lewat jatuh tempo', lewat], ['lunas', 'Lunas', t => !t.batal && !sisa(t)], ['', 'Semua', () => true]]
+};
+const pilihan = t => html`${PILAH[t].map(([v, nama, uji]) => { const n = db[t].filter(uji).length; return (n > 0 || v === saring[t].v) && html`<button type="button" class="pil" data-aksi="saring" data-t="${t}" data-v="${v}" aria-pressed="${v === saring[t].v}">${nama} <span>${n}</span></button>`; })}`;
+const tersaring = t => db[t].filter(d => PILAH[t].find(p => p[0] === saring[t].v)[2](d) && cocok(cariDi(d), saring[t].q));
+const halamanDaftar = (t, judul, ket, tombol, label) => html`<div class="kepala"><h1 tabindex="-1">${judul}</h1>${tombol && html`<div class="deret">${tombol}</div>`}${ket && html`<p>${ket}</p>`}</div>
+  <div class="saring"><div class="f"><label for="cari">${label}</label><input id="cari" type="search" data-saring="${t}" value="${saring[t].q}" autocomplete="off"></div>${PILAH[t] && html`<div class="pilihan" id="pilihan" role="group" aria-label="Saring menurut status">${pilihan(t)}</div>`}</div>
+  <div class="panel" id="daftar">${H[t].daftar()}</div>`;
+// Baris bisa diklik di mana saja, tautan di sel pertama untuk keyboard dan pembaca layar.
+const tabel = (kolom, baris) => html`<table class="tabel"><thead><tr>${kolom.map(([t, k]) => html`<th scope="col" class="${k}">${t}</th>`)}</tr></thead><tbody>${baris.map(([ke, ...sel]) => html`<tr data-ke="${ke}">${sel.map((s, i) => html`<td class="${kolom[i][1]}">${s}</td>`)}</tr>`)}</tbody></table>`;
+const tautBaris = (jenis, d, ketHp, ket) => html`<a href="#/${jenis}/${d.id}"><b>${plg(d).nama}</b><small>${d.no}${ket}<span class="hp">${ketHp}</span></small></a>`;
+const takCocok = html`<p class="kosong">Tidak ada yang cocok. Ubah kata pencarian atau pilihan statusnya.</p>`;
+
+H.penawaran = id => id ? halamanPenawaran(id) : halamanDaftar('penawaran', 'Penawaran', '', html`<button class="tbl" type="button" data-aksi="excel-penawaran">Unduh Excel</button><a class="tbl utama" href="#/penawaran-baru">Buat penawaran</a>`, 'Cari pelanggan atau nomor penawaran');
+H.penawaran.daftar = () => {
+  const l = tersaring('penawaran').sort((a, b) => a.no < b.no ? 1 : -1);
+  return l.length ? tabel([['Pelanggan'], ['Dikirim', 'lap'], ['Berlaku sampai', 'lap'], ['Total', 'kanan akhir-hp'], ['Status', 'lap st']], l.map(q => { const s = statusTawar(q), info = infoBerlaku(q); return ['#/penawaran/' + q.id,
+    tautBaris('penawaran', q, info && ', ' + info), q.kirim ? tgl(q.kirim) : 'Belum', html`${tgl(q.berlaku)}<small>${info}</small>`, html`<span class="uang">${rp(total(q))}</span><div class="hp">${cap(s)}</div>`, cap(s)]; })) : takCocok;
+};
+H.pesanan = id => id ? halamanPesanan(id) : halamanDaftar('pesanan', 'Pesanan', 'Pesanan dibuat dari penawaran yang sudah disetujui.', '', 'Cari pelanggan atau nomor pesanan');
+H.pesanan.daftar = () => {
+  const l = tersaring('pesanan').sort((a, b) => a.no < b.no ? 1 : -1), jadwal = p => p.jadwal ? `${tgl(p.jadwal.tgl)}, ${jam(p.jadwal.jam)}` : 'Belum ada';
+  return l.length ? tabel([['Pelanggan'], ['Jadwal pasang', 'lap'], ['Belum ditagih', 'lap kanan'], ['Nilai pesanan', 'kanan akhir-hp'], ['Status', 'lap st']], l.map(p => ['#/pesanan/' + p.id,
+    tautBaris('pesanan', p, p.jadwal && ', ' + jadwal(p)), jadwal(p), rp(sisaTagih(p)), html`<span class="uang">${rp(total(p))}</span><div class="hp">${cap(p.status)}</div>`, cap(p.status)])) : takCocok;
+};
+H.tagihan = id => id ? halamanTagihan(id) : halamanDaftar('tagihan', 'Tagihan', html`Belum dibayar <b class="uang" id="jml-belum">${rp(jumlahkan(db.tagihan, sisa))}</b>, yang lewat jatuh tempo <b class="uang t-panas" id="jml-lewat">${rp(jumlahkan(db.tagihan.filter(lewat), sisa))}</b>.`, html`<button class="tbl" type="button" data-aksi="excel-tagihan">Unduh Excel</button>`, 'Cari pelanggan atau nomor tagihan');
+H.tagihan.daftar = () => {
+  const l = tersaring('tagihan').sort((a, b) => (sisa(b) > 0) - (sisa(a) > 0) || (sisa(a) ? a.tempo < b.tempo ? -1 : 1 : a.tempo < b.tempo ? 1 : -1));
+  return l.length ? tabel([['Pelanggan'], ['Jatuh tempo', 'lap'], ['Jumlah', 'lap kanan'], ['Sisa', 'kanan akhir-hp'], ['Status', 'lap st']], l.map(t => { const s = statusTagihan(t), info = html`<span class="${lewat(t) && 't-panas'}">${infoTempo(t)}</span>`; return ['#/tagihan/' + t.id,
+    tautBaris('tagihan', t, sisa(t) > 0 && html`<br>${info}`, ', ' + t.jenis.toLowerCase()), html`${tgl(t.tempo)}<small>${info}</small>`, rp(t.jumlah), html`<span class="uang">${rp(sisa(t))}</span><div class="hp">${cap(s)}</div>`, cap(s)]; })) : takCocok;
+};
+H.pelanggan = id => id ? halamanPelanggan(id) : halamanDaftar('pelanggan', 'Pelanggan', '', html`<button class="tbl utama" type="button" data-aksi="pelanggan">Tambah pelanggan</button>`, 'Cari nama atau nomor');
+H.pelanggan.daftar = () => {
+  const l = db.pelanggan.filter(c => cocok(c.nama + ' ' + c.hp + ' ' + c.hp.replace(/-/g, ''), saring.pelanggan.q)).map(c => [c, utang(c)]).sort((a, b) => b[1] - a[1] || a[0].nama.localeCompare(b[0].nama, 'id'));
+  return l.length ? tabel([['Nama'], ['WhatsApp', 'lap'], ['Belum ditagih', 'lap kanan'], ['Belum dibayar', 'kanan akhir-hp']], l.map(([c, n]) => ['#/pelanggan/' + c.id,
+    html`<a href="#/pelanggan/${c.id}"><b>${c.nama}</b><small class="hp">${c.hp || 'Nomor belum diisi'}</small></a>`, c.hp || 'Belum diisi', rp(belumDitagih(c)), html`<span class="${n ? 'uang' : 'redup'}">${n ? rp(n) : 'Tidak ada'}</span>`])) : html`<p class="kosong">Tidak ada pelanggan yang cocok. Coba kata lain atau tambah pelanggan baru.</p>`;
+};
+
+const tbl = (teks, aksi, id, kelas = '') => html`<button class="tbl ${kelas}" type="button" data-aksi="${aksi}" data-id="${id}">${teks}</button>`;
+const riwayat = d => html`<div class="riwayat"><h3>Riwayat</h3><dl class="data">${d.riwayat.map(([t, ket]) => html`<dt>${tgl(t)}</dt><dd>${ket}</dd>`)}</dl></div>`;
+const kepalaDok = (judul, d, status) => html`<div class="kepala"><h1 tabindex="-1">${judul} ${d.no}</h1>${cap(status)}<p>untuk <a href="#/pelanggan/${d.pelangganId}">${plg(d).nama}</a></p></div>`;
+
+function halamanPenawaran(id) {
+  const q = cari('penawaran', id);
+  if (!q) return tidakAda('Penawaran', 'penawaran');
+  const s = statusTawar(q), p = pesananDari(q), n = selisih(q.berlaku, hariIni());
+  const salin = tbl('Salin jadi draf baru', 'salin', id, 'sepi'), tolak = tbl('Pelanggan menolak', 'tolak', id, 'sepi'), urung = tbl('Kembalikan ke Terkirim', 'urung', id, 'sepi');
+  // Tiap status: keterangan, tombol langkah berikutnya, lalu tindakan yang jarang dipakai.
+  const [ket, langkah, lain] = {
+    Draf: ['Isinya masih bisa diubah sampai ditandai terkirim.', [tbl('Tandai sudah dikirim', 'kirim', id, 'lanjut'), html`<a class="tbl" href="#/penawaran-ubah/${id}">Ubah isi</a>`], tbl('Hapus draf', 'hapus-draf', id, 'sepi')],
+    Terkirim: [`Dikirim ${tgl(q.kirim || q.tgl)}, menunggu jawaban pelanggan.`, [tbl('Pelanggan setuju', 'setuju', id, 'lanjut'), tbl('Tanyakan lewat WhatsApp', 'tanya', id)], [tolak, tbl('Perpanjang masa berlaku', 'perpanjang', id, 'sepi'), salin]],
+    Kedaluwarsa: [`Masa berlakunya habis ${tgl(q.berlaku)}. Perpanjang kalau pelanggan masih mau.`, tbl('Perpanjang masa berlaku', 'perpanjang', id, 'lanjut'), [tolak, salin]],
+    Disetujui: p ? ['Sudah menjadi pesanan.', html`<a class="tbl utama" href="#/pesanan/${p.id}">Buka pesanan ${p.no}</a>`, salin]
+      : ['Isinya tinggal dijadikan pesanan, tidak perlu diketik ulang.', tbl('Jadikan pesanan', 'jadikan', id, 'lanjut'), [urung, salin]],
+    Ditolak: ['Pelanggan menolak penawaran ini.', '', [urung, salin]]
+  }[s];
+  return html`${rantai(q, id)}${kepalaDok('Penawaran', q, s)}<div class="dua-sisi">
+  <section class="panel isi samping"><h2 class="sr">Status dan tindakan</h2><div class="atas-panel"><div><p class="redup">Total penawaran</p><p class="nilai">${rp(total(q))}</p></div>${s === 'Terkirim' ? hari(n, 'hari lagi', !n) : s === 'Kedaluwarsa' && hari(-n, 'hari lewat', true)}</div>
+    <p>${ket}</p><div class="langkah">${langkah}${tbl('Cetak', 'cetak', id)}</div><div class="lainnya">${lain}</div>${riwayat(q)}</section>
+  ${kertasPenawaran(q)}</div>`;
+}
+
+function halamanPesanan(id) {
+  const p = cari('pesanan', id);
+  if (!p) return tidakAda('Pesanan', 'pesanan');
+  const q = cari('penawaran', p.penawaranId), t = tagihanDari(p), bayar = jumlahkan(t, dibayar), tagih = tertagih(p), nilai = total(p), s = p.status, n = p.jadwal ? selisih(p.jadwal.tgl, hariIni()) : 0;
+  const utama = s === 'Belum dijadwalkan' ? 'jadwal' : s === 'Terjadwal' ? 'selesai' : 'tagih', kunci = k => html`<span class="kunci"><i class="${k}"></i></span>`;
+  return html`${rantai(q, id)}${kepalaDok('Pesanan', p, s)}<div class="dua-sisi">
+  <section class="panel isi form" aria-labelledby="j-jadwal"><div class="atas-panel"><div><h2 id="j-jadwal">Jadwal pasang</h2>${p.jadwal ? html`<p class="nilai sedang" style="margin-top:4px">${tglHari(p.jadwal.tgl)}, <span class="utuh">jam ${jam(p.jadwal.jam)}</span></p>` : html`<p style="margin-top:4px">${s === 'Dibatalkan' ? 'Pesanan ini dibatalkan.' : 'Belum ada tanggal pasang.'}</p>`}</div>${s === 'Terjadwal' && hari(Math.abs(n), n < 0 ? 'hari lewat' : 'hari lagi', n <= 0)}</div>
+    <dl class="data">${p.jadwal?.teknisi && html`<dt>Teknisi</dt><dd>${p.jadwal.teknisi}</dd>`}<dt>Alamat</dt><dd>${plg(p).alamat || 'Belum diisi'}</dd><dt>WhatsApp</dt><dd>${plg(p).hp || 'Belum diisi'}</dd>${p.selesai && html`<dt>Selesai</dt><dd>${tglPanjang(p.selesai)}</dd>`}</dl>
+    ${(s === 'Belum dijadwalkan' || s === 'Terjadwal') && html`<div class="deret">${s === 'Terjadwal' && tbl('Tandai selesai dipasang', 'selesai', id, 'lanjut')}${tbl(p.jadwal ? 'Ubah jadwal' : 'Atur jadwal pasang', 'jadwal', id, utama === 'jadwal' && 'lanjut')}${!t.length && tbl('Batalkan pesanan', 'batal-pesanan', id, 'hapus')}</div>${t.length > 0 && html`<p class="redup">Kalau pesanan ini batal, batalkan dulu tagihannya.</p>`}`}</section>
+  <section class="panel isi samping" aria-labelledby="j-tagih"><h2 id="j-tagih">Tagihan</h2><div><p class="redup">Nilai pesanan</p><p class="nilai">${rp(nilai)}</p></div>
+    ${s !== 'Dibatalkan' && html`<div><div class="ukur" aria-hidden="true"><i class="lunas" style="flex:${bayar}"></i><i class="tagih" style="flex:${tagih - bayar}"></i><i style="flex:${nilai - tagih}"></i></div>
+    <dl class="data angka"><dt>${kunci('lunas')}Sudah dibayar</dt><dd>${rp(bayar)}</dd><dt>${kunci('tagih')}Ditagih, belum dibayar</dt><dd>${rp(tagih - bayar)}</dd><dt>${kunci('')}Belum ditagih</dt><dd id="belum-ditagih">${rp(nilai - tagih)}</dd></dl></div>
+    ${sisaTagih(p) > 0 && html`<div class="langkah">${tbl('Buat tagihan', 'tagih', id, utama === 'tagih' && 'lanjut')}</div>`}`}
+    ${t.length > 0 && html`<ul class="dok-tagihan">${t.map(barisTagihan)}</ul>`}${riwayat(p)}</section>
+  <section class="panel isi" aria-labelledby="j-isi"><h2 id="j-isi" style="margin-bottom:6px">Yang dikerjakan</h2>${tabelRinci(p, [['Nilai pesanan', nilai, true]])}</section></div>`;
+}
+
+function halamanTagihan(id) {
+  const t = cari('tagihan', id);
+  if (!t) return tidakAda('Tagihan', 'tagihan');
+  const p = cari('pesanan', t.pesananId), q = cari('penawaran', p.penawaranId), s = statusTagihan(t), n = selisih(t.tempo, hariIni());
+  return html`${rantai(q, id)}${kepalaDok('Tagihan', t, s)}<div class="dua-sisi">
+  <section class="panel isi samping"><h2 class="sr">Status dan tindakan</h2><div class="atas-panel"><div><p class="redup">${sisa(t) ? 'Sisa yang belum dibayar' : 'Jumlah tagihan'}</p><p class="nilai" id="sisa">${rp(sisa(t) || t.jumlah)}</p>${dibayar(t) > 0 && sisa(t) > 0 && html`<p class="redup">dari ${rp(t.jumlah)}</p>`}</div>${sisa(t) > 0 && hari(Math.abs(n), n < 0 ? 'hari lewat' : 'hari lagi', n <= 0)}</div>
+    <p>${t.batal ? 'Tagihan ini dibatalkan dan tidak dihitung lagi.' : sisa(t) ? `Jatuh temponya ${tglPanjang(t.tempo)}${n < 0 ? ', sudah lewat' : ''}.` : 'Sudah lunas.'}</p>
+    <div class="langkah">${sisa(t) > 0 && [tbl('Catat pembayaran', 'bayar', id, 'lanjut'), tbl('Kirim pengingat WhatsApp', 'ingatkan', id)]}${tbl('Cetak', 'cetak', id)}</div>
+    ${!t.batal && !t.bayar.length && html`<div class="lainnya">${tbl('Batalkan tagihan', 'batal-tagihan', id, 'sepi')}</div>`}
+    ${t.bayar.length > 0 && html`<div class="riwayat"><h3>Pembayaran</h3><ul class="bayaran">${t.bayar.map((b, i) => html`<li><span>${tgl(b.tgl)}, ${b.cara.toLowerCase()}</span><span class="uang">${rp(b.jumlah)}</span><button class="tbl" type="button" data-aksi="hapus-bayar" data-id="${id}" data-n="${i}" aria-label="Hapus pembayaran ${rp(b.jumlah)}">Hapus</button></li>`)}</ul></div>`}</section>
+  ${kertasTagihan(t)}</div>`;
+}
+
+function halamanPelanggan(id) {
+  const c = cari('pelanggan', id);
+  if (!c) return tidakAda('Pelanggan', 'pelanggan');
+  const milik = t => db[t].filter(d => d.pelangganId === id).sort((a, b) => a.no < b.no ? 1 : -1), kosong = teks => html`<p class="kosong">${teks}</p>`, telat = jumlahkan(milik('tagihan').filter(lewat), sisa);
+  const jalur = (kunci, judul, teks, baris) => { const l = milik(kunci); return { kunci, judul, kanan: html`<span class="redup">${l.length}</span>`, isi: l.length ? html`<ul>${l.map(baris)}</ul>` : kosong(teks) }; };
+  return html`<div class="kepala awal"><h1 tabindex="-1">${c.nama}</h1><p>${c.hp || 'Nomor WhatsApp belum diisi'}${c.alamat && html`<br>${c.alamat}`}</p><div class="deret">${tbl('Ubah data', 'pelanggan', id)}<a class="tbl utama" href="#/penawaran-baru/${id}">Buat penawaran</a></div></div>
+  <section class="panel isi ringkas" aria-label="Ringkasan uang"><div><p class="redup">Belum dibayar</p><p class="nilai" id="utang">${rp(utang(c))}</p></div><dl class="data angka"><dt>Lewat jatuh tempo</dt><dd class="${telat > 0 && 't-panas'}">${rp(telat)}</dd><dt>Belum ditagih</dt><dd>${rp(belumDitagih(c))}</dd></dl></section>
+  ${papan([jalur('penawaran', 'Penawaran', 'Belum ada penawaran.', q => barisDok('#/penawaran/' + q.id, q.no, q.kirim ? 'dikirim ' + tgl(q.kirim) : 'dibuat ' + tgl(q.tgl), total(q), statusTawar(q))),
+    jalur('pesanan', 'Pesanan', 'Belum ada pesanan.', p => barisDok('#/pesanan/' + p.id, p.no, p.selesai ? 'selesai ' + tgl(p.selesai) : p.jadwal ? 'jadwal ' + tgl(p.jadwal.tgl) : 'masuk ' + tgl(p.tgl), total(p), p.status)),
+    jalur('tagihan', 'Tagihan', 'Belum ada tagihan.', barisTagihan)])}`;
+}
+
+/* ---------- Formulir penawaran ---------- */
+let noItem = 0;
+const pilihanBarang = [['', 'Pilih barang atau jasa'], ...[['barang', 'Barang'], ['jasa', 'Jasa']].map(([j, nama]) => [nama, HARGA.map((h, i) => [h, i]).filter(([h]) => h[0] === j).map(([h, i]) => [i, h[1]])]), ['sendiri', 'Lainnya, tulis sendiri']];
+function barisItem(i) {
+  const k = noItem++, n = i ? HARGA.findIndex(h => h[0] === i.jenis && h[1] === i.nama && h[2] === i.satuan) : '', sendiri = n === -1;
+  return html`<fieldset class="item" data-k="${k}"><legend class="sr">Baris ${k + 1}</legend>
+  ${isian('Barang atau jasa', 'brg-' + k, { kelas: 'penuh', pilihan: pilihanBarang, nilai: sendiri ? 'sendiri' : n })}
+  ${isian('Jumlah', 'qty-' + k, { attr: 'inputmode="decimal"', maks: 9, nilai: i && fmtKoma(i.qty) })}${isian('Harga satuan (Rp)', 'hrg-' + k, { attr: ANGKA, maks: 16, nilai: i && fmt(i.harga) })}
+  <span class="sub">Rp0</span><button class="tbl" type="button" data-aksi="hapus-item" aria-label="Hapus baris ${k + 1}">Hapus</button>
+  <div class="sendiri" ${!sendiri && new Aman('hidden')}>${isian('Nama barang atau jasa', 'nama-' + k, { nilai: sendiri ? i.nama : '' })}${isian('Satuan', 'sat-' + k, { maks: 20, nilai: sendiri ? i.satuan : '' })}${isian('Jenis', 'jns-' + k, { pilihan: [['barang', 'Barang'], ['jasa', 'Jasa']], nilai: sendiri ? i.jenis : 'barang' })}</div></fieldset>`;
+}
+const isianPelanggan = (c = {}) => html`${isian('Nama', 'nama', { nilai: c.nama })}<div class="dua">${isian('WhatsApp (boleh kosong)', 'hp', { tipe: 'tel', maks: 20, nilai: c.hp })}${isian('Alamat (boleh kosong)', 'alamat', { maks: 120, nilai: c.alamat })}</div>`;
+function formPenawaran(q, pelangganId) {
+  noItem = 0;
+  return html`<h1 tabindex="-1" style="margin-bottom:16px">${q ? 'Ubah penawaran ' + q.no : 'Penawaran baru'}</h1>
+  <form class="panel isi form" id="form-penawaran" data-id="${q?.id}" novalidate>
+    <div class="dua">${isian('Pelanggan', 'pelangganId', { pilihan: [['', 'Pilih pelanggan'], ...[...db.pelanggan].sort((a, b) => a.nama.localeCompare(b.nama, 'id')).map(c => [c.id, c.nama]), ['baru', 'Pelanggan baru']], nilai: q?.pelangganId || pelangganId || '' })}${isian('Berlaku sampai', 'berlaku', { tipe: 'date', nilai: q?.berlaku || geser(hariIni(), 14), attr: `min="${hariIni()}"` })}</div>
+    <div class="form" id="plg-baru" hidden>${isianPelanggan()}</div>
+    <div><h2 style="margin-bottom:10px">Barang dan jasa</h2><div id="baris-item">${(q?.items || [null]).map(barisItem)}</div><button class="tbl" type="button" data-aksi="tambah-item">Tambah baris</button></div>
+    <div class="dua">${isian('Catatan untuk pelanggan', 'catatan', { tipe: 'panjang', nilai: q ? q.catatan : CATATAN })}<div class="form">${isian('Potongan harga (boleh kosong)', 'potongan', { maks: 16, bantu: 'Isi rupiah atau persen, misalnya 250.000 atau 2,5%.', nilai: q ? q.persen ? fmtKoma(q.persen) + '%' : q.potongan ? fmt(q.potongan) : '' : '' })}
+    <dl class="jumlah-form" aria-live="polite"><dt>Subtotal</dt><dd id="j-sub">Rp0</dd><dt>Potongan</dt><dd id="j-pot">Rp0</dd><dt class="besar">Total</dt><dd class="besar" id="j-total">Rp0</dd></dl></div></div>
+    <div class="pesan-salah" role="alert"></div>
+    <div class="deret"><button class="tbl utama">Simpan draf</button><a class="tbl" href="#/penawaran${q && '/' + q.id}">Batal</a></div>
+  </form>`;
+}
+H['penawaran-baru'] = id => formPenawaran(null, id);
+H['penawaran-ubah'] = id => {
+  const q = cari('penawaran', id);
+  return !q ? tidakAda('Penawaran', 'penawaran') : q.status === 'Draf' ? formPenawaran(q)
+    : html`<h1 tabindex="-1">${q.no} sudah tidak bisa diubah</h1><p style="margin:8px 0 16px">Penawaran ini sudah ${statusTawar(q).toLowerCase()}. Kalau isinya perlu diganti, salin jadi draf baru.</p><div class="deret">${tbl('Salin jadi draf baru', 'salin', id, 'utama')}<a class="tbl" href="#/penawaran/${id}">Buka ${q.no}</a></div>`;
+};
+const bacaItem = f => [...f.querySelectorAll('.item')].map(el => { const k = el.dataset.k, v = n => f.elements[`${n}-${k}`].value; return { k, el, pilih: v('brg'), qty: v('qty'), harga: v('hrg'), nama: v('nama'), satuan: v('sat'), jenis: v('jns') }; });
+function hitungForm(f) {
+  const sub = jumlahkan(bacaItem(f), i => { const qty = angkaQty(i.qty), harga = angka(i.harga), n = qtySah(qty) && bulatPositif(harga, MAKS_HARGA) ? nilaiBaris({ qty, harga }) : 0; $('.sub', i.el).textContent = rp(n); return n; }), pot = bacaPotongan(f.elements.potongan.value, sub)?.potongan || 0;
+  $('#j-sub').textContent = rp(sub); $('#j-pot').textContent = rp(-pot); $('#j-total').textContent = rp(Math.max(0, sub - pot));
+  $('#plg-baru').hidden = f.elements.pelangganId.value !== 'baru';
+}
+
+/* ---------- Dialog dan tindakan ---------- */
+const dlg = $('#dlg');
+function kabar(t) {
+  const k = $('#kabar'); clearTimeout(kabar.w);
+  k.textContent = t;
+  // Popover supaya kabar tetap terlihat di atas dialog.
+  try { k.hidePopover(); k.showPopover(); } catch { /* browser lama: tetap tampil lewat position fixed */ }
+  kabar.w = setTimeout(() => { k.textContent = ''; try { k.hidePopover(); } catch { } }, 5000);
+}
+function kirimForm(f, aksi) {
+  f.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
+  f.querySelectorAll('.salah').forEach(x => x.textContent = '');
+  const umum = $('.pesan-salah', f); umum.textContent = '';
+  try { aksi(f); }
+  catch (e) {
+    if (!(e instanceof Tolak)) throw e;
+    umum.textContent = e.message;
+    const salah = Object.entries(e.isian || {}).map(([n, t]) => { const el = f.elements[n]; el.setAttribute('aria-invalid', 'true'); $('#s-' + n, f).textContent = t; return el; });
+    if (salah.length) [...f.elements].find(x => salah.includes(x)).focus(); else umum.scrollIntoView({ block: 'nearest' });
+  }
+}
+function bukaDialog(judul, isi, tombol, aksi, o = {}) {
+  dlg.innerHTML = html`<p class="stiker">Contoh karya, data fiktif</p><form class="form" novalidate><h2 id="dlg-judul" tabindex="-1">${judul}</h2>${isi}<div class="pesan-salah" role="alert"></div><div class="deret"><button class="tbl" type="button" data-aksi="tutup">${o.tutup || 'Batal'}</button><button class="tbl ${o.hapus ? 'hapus' : !o.utama && 'utama'}">${tombol}</button>${o.utama}</div></form>`;
+  $('form', dlg).onsubmit = e => { e.preventDefault(); if (dlg.open) kirimForm(e.target, aksi); };
+  dlg.showModal(); tahanKlik();
+  ($('input,select', dlg) || $('h2', dlg)).focus();
+}
+const keJudul = () => $('#isi h1').focus({ preventScroll: true });
+const kabarSimpan = t => kabar(simpananRusak ? t + ' ' + TAK_TERSIMPAN : t);
+// Klik kedua dari klik ganda jatuh di halaman yang baru berganti, jadi bisa mengenai tombol lain. Klik sesaat sesudah berganti diabaikan.
+let tahan = 0;
+const tahanKlik = () => { tahan = performance.now() + 400; };
+addEventListener('click', e => { if (e.timeStamp < tahan) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+const beres = t => { if (dlg.open) dlg.close(); gambar(); keJudul(); tahanKlik(); kabarSimpan(t); };
+// Halaman baru digambar sesudah hashchange. Sampai saat itu isi lama dimatikan, supaya klik atau Enter dua kali tidak menyimpan dua kali.
+const buka = (hash, t) => {
+  if (dlg.open) dlg.close();
+  pindah = true;
+  if (location.hash === hash) { gambar(); tahanKlik(); }
+  else { $('#isi').inert = true; document.activeElement.blur(); location.hash = hash; }
+  kabarSimpan(t);
+};
+// Tindakan sekali klik: kalau ditolak, halaman digambar ulang supaya statusnya sama dengan data tersimpan.
+const langsung = fn => { try { fn(); } catch (e) { if (!(e instanceof Tolak)) throw e; gambar(); kabar(e.message); } };
+function dialogWa(judul, c, teks) {
+  bukaDialog(judul, html`<div class="f"><label for="teks-wa">Isi pesan, boleh diubah dulu</label><textarea id="teks-wa" rows="13">${teks}</textarea></div>
+    ${c.hp ? c.hp.startsWith('0800') && html`<p class="catatan">Nomor contoh ini tidak aktif, jadi WhatsApp akan bilang nomornya tidak ada. Dengan nomor sungguhan, chat langsung terbuka berisi pesan ini.</p>` : html`<p class="catatan">Nomor WhatsApp ${c.nama} belum diisi. Pesannya tetap bisa disalin.</p>`}`, 'Salin pesan',
+    async () => {
+      const t = $('#teks-wa'); let ok = false;
+      try { await navigator.clipboard.writeText(t.value); ok = true; } catch { t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch { } }
+      kabar(ok ? 'Pesan sudah disalin.' : 'Belum tersalin. Blok teksnya lalu salin sendiri.');
+    }, { tutup: 'Tutup', utama: c.hp && html`<a class="tbl utama" id="buka-wa" target="_blank" rel="noopener noreferrer" href="${tautanWa(c, teks)}">Buka WhatsApp</a>` });
+  $('#teks-wa').oninput = e => { const a = $('#buka-wa'); if (a) a.href = tautanWa(c, e.target.value); };
+}
+
+const aksi = {
+  tutup: () => dlg.close(),
+  cetak: () => print(),
+  'ke-jalur': ({ id }) => { const el = $('#j-' + id); el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); },
+  saring: ({ t, v }) => { saring[t].v = v; lihat('#pilihan', pilihan(t)); lihat('#daftar', H[t].daftar()); $('.pil[aria-pressed=true]').focus(); },
+  reset: () => bukaDialog('Kembalikan data contoh?', html`<p>Semua penawaran, pesanan, tagihan, dan pelanggan yang Anda tambahkan di sini akan dihapus.</p>`, 'Ya, kembalikan', () => {
+    db = dataContoh(); simpan(); saring = saringAwal(); buka('#/beranda', 'Data contoh sudah dikembalikan.');
+  }, { hapus: true }),
+  pelanggan: ({ id }) => bukaDialog(id ? 'Ubah data pelanggan' : 'Tambah pelanggan', isianPelanggan(id ? cari('pelanggan', id) : {}), 'Simpan', f => {
+    const c = simpanPelanggan(id, Object.fromEntries(new FormData(f))); id ? beres(c.nama + ' disimpan.') : buka('#/pelanggan/' + c.id, c.nama + ' ditambahkan.');
+  }),
+
+  kirim: ({ id }) => bukaDialog('Tandai sudah dikirim?', html`<p>Setelah ini isi ${cari('penawaran', id).no} tidak bisa diubah lagi, supaya sama dengan yang dipegang pelanggan.</p>`, 'Tandai terkirim', () => beres(kirimPenawaran(id).no + ' ditandai terkirim.')),
+  setuju: ({ id }) => langsung(() => beres(jawabPenawaran(id, 'Disetujui').no + ' disetujui. Lanjut jadikan pesanan.')),
+  tolak: ({ id }) => bukaDialog('Tandai ditolak?', html`<p>${cari('penawaran', id).no} untuk ${plg(cari('penawaran', id)).nama} tidak akan muncul lagi di beranda.</p>`, 'Tandai ditolak', () => beres(jawabPenawaran(id, 'Ditolak').no + ' ditandai ditolak.'), { hapus: true }),
+  urung: ({ id }) => langsung(() => { const q = urungkanJawaban(id); beres(`${q.no} kembali berstatus ${statusTawar(q)}.`); }),
+  perpanjang: ({ id }) => { const q = cari('penawaran', id), dasar = q.berlaku < hariIni() ? hariIni() : q.berlaku; bukaDialog('Perpanjang masa berlaku', html`<p>${q.no} sekarang berlaku sampai ${tglPanjang(q.berlaku)}.</p>${isian('Berlaku sampai', 'berlaku', { tipe: 'date', nilai: geser(dasar, 7) })}`, 'Perpanjang', f => beres(`${q.no} berlaku sampai ${tgl(perpanjang(id, f.elements.berlaku.value).berlaku)}.`)); },
+  'hapus-draf': ({ id }) => { const q = cari('penawaran', id); bukaDialog(`Hapus draf ${q.no}?`, html`<p>Draf untuk ${plg(q).nama} senilai ${rp(total(q))} akan hilang dan tidak bisa dikembalikan.</p>`, 'Hapus draf', () => { hapusDraf(id); buka('#/penawaran', `Draf ${q.no} dihapus.`); }, { hapus: true }); },
+  salin: ({ id }) => langsung(() => { const q = salinPenawaran(id); buka('#/penawaran-ubah/' + q.id, `${q.no} dibuat sebagai draf.`); }),
+  tanya: ({ id }) => { const q = cari('penawaran', id); dialogWa('Tanyakan ke ' + plg(q).nama, plg(q), teksTanya(q)); },
+  jadikan: ({ id }) => langsung(() => { const p = jadikanPesanan(id); mengalir = true; buka('#/pesanan/' + p.id, `Pesanan ${p.no} dibuat. Lanjut atur jadwal pasang.`); }),
+
+  jadwal: ({ id }) => {
+    const p = cari('pesanan', id), j = p.jadwal, slot = Array.from({ length: 21 }, (_, i) => dua(8 + (i >> 1)) + ':' + (i % 2 ? '30' : '00')), teknisi = [...new Set(db.pesanan.map(x => x.jadwal?.teknisi).filter(Boolean))];
+    bukaDialog('Jadwal pasang', html`<p>${p.no}, ${plg(p).nama}</p><div class="dua">${isian('Tanggal', 'tgl', { tipe: 'date', nilai: j && j.tgl >= hariIni() ? j.tgl : geser(hariIni(), 1), attr: `min="${hariIni()}"` })}${isian('Jam', 'jam', { pilihan: slot.map(s => [s, jam(s)]), nilai: j?.jam || '09:00' })}</div>
+      ${isian('Teknisi (boleh kosong)', 'teknisi', { maks: 40, nilai: j?.teknisi, attr: 'list="teknisi"' })}<datalist id="teknisi">${teknisi.map(t => html`<option value="${t}"></option>`)}</datalist>`, 'Simpan jadwal', f => { const x = aturJadwal(id, Object.fromEntries(new FormData(f))); beres(`${x.no} dijadwalkan ${tglHari(x.jadwal.tgl)}, jam ${jam(x.jadwal.jam)}.`); });
+  },
+  selesai: ({ id }) => bukaDialog('Pemasangan sudah selesai?', isian('Tanggal selesai', 'tgl', { tipe: 'date', nilai: hariIni(), attr: `min="${cari('pesanan', id).tgl}" max="${hariIni()}"` }), 'Tandai selesai', f => { const p = selesaikan(id, f.elements.tgl.value); beres(p.no + ' selesai dipasang.' + (sisaTagih(p) ? ` Yang belum ditagih ${rp(sisaTagih(p))}.` : '')); }),
+  'batal-pesanan': ({ id }) => { const p = cari('pesanan', id); bukaDialog(`Batalkan pesanan ${p.no}?`, html`<p>Pesanan ${plg(p).nama} senilai ${rp(total(p))} tidak akan dikerjakan. Penawarannya tidak bisa dijadikan pesanan lagi, tetapi masih bisa disalin jadi draf baru.</p>`, 'Ya, batalkan pesanan', () => beres(batalkanPesanan(id).no + ' dibatalkan.'), { hapus: true, tutup: 'Tidak jadi' }); },
+  tagih: ({ id }) => {
+    const p = cari('pesanan', id), batas = sisaTagih(p), isi = [[30, '30%'], [50, '50%']].map(([n, t]) => [persenDari(total(p), n), t]).filter(([n]) => n < batas);
+    bukaDialog('Buat tagihan', html`<dl class="data angka"><dt>Nilai pesanan ${p.no}</dt><dd>${rp(total(p))}</dd><dt>Sudah ditagih</dt><dd>${rp(tertagih(p))}</dd><dt>Belum ditagih</dt><dd>${rp(batas)}</dd></dl>
+      <div>${isian('Jumlah yang ditagih sekarang (Rp)', 'jumlah', { nilai: fmt(batas), attr: ANGKA + ' data-jenis', maks: 20 })}<div class="deret" style="margin-top:8px">${[...isi, [batas, tertagih(p) ? 'Semua sisanya' : 'Semuanya']].map(([n, t]) => html`<button class="pil" type="button" data-aksi="isi-jumlah" data-n="${n}">${t}</button>`)}</div></div>
+      ${isian('Jatuh tempo', 'tempo', { tipe: 'date', nilai: geser(hariIni(), 7), attr: `min="${hariIni()}"` })}<p class="catatan" id="jenis" data-id="${id}" aria-live="polite"></p>`, 'Buat tagihan',
+      f => { const t = buatTagihan(id, { jumlah: angka(f.elements.jumlah.value), tempo: f.elements.tempo.value }); mengalir = tagihanDari(cari('pesanan', id)).length === 1; buka('#/tagihan/' + t.id, `${t.no} dibuat, ${t.jenis.toLowerCase()} ${rp(t.jumlah)}.`); });
+    tulisJenis();
+  },
+  'isi-jumlah': ({ n }) => { $('#f-jumlah').value = fmt(n); tulisJenis(); },
+  bayar: ({ id }) => {
+    const t = cari('tagihan', id);
+    bukaDialog('Catat pembayaran', html`<p>${t.no}, ${plg(t).nama}. Sisa ${rp(sisa(t))}.</p>${isian('Jumlah dibayar (Rp)', 'jumlah', { nilai: fmt(sisa(t)), attr: ANGKA, maks: 20, bantu: 'Ganti angkanya kalau baru dibayar sebagian.' })}
+      <div class="dua">${isian('Tanggal bayar', 'tgl', { tipe: 'date', nilai: hariIni(), attr: `min="${t.tgl}" max="${hariIni()}"` })}${isian('Cara bayar', 'cara', { pilihan: [['Transfer', 'Transfer'], ['Tunai', 'Tunai']] })}</div>`, 'Simpan pembayaran',
+      f => { const x = catatBayar(id, { jumlah: angka(f.elements.jumlah.value), tgl: f.elements.tgl.value, cara: f.elements.cara.value }); mengalir = !sisa(x); beres(sisa(x) ? `Pembayaran dicatat. Sisa ${rp(sisa(x))}.` : `${x.no} lunas.`); });
+  },
+  'hapus-bayar': ({ id, n }) => { const t = cari('tagihan', id), b = t.bayar[n]; bukaDialog('Hapus catatan pembayaran?', html`<p>Pembayaran ${rp(b.jumlah)} tanggal ${tglPanjang(b.tgl)} akan dihapus dari ${t.no}, dan sisanya bertambah lagi.</p>`, 'Hapus catatan', () => beres(`Catatan dihapus. Sisa ${t.no} ${rp(sisa(hapusBayar(id, n)))}.`), { hapus: true }); },
+  'batal-tagihan': ({ id }) => { const t = cari('tagihan', id); bukaDialog(`Batalkan tagihan ${t.no}?`, html`<p>${rp(t.jumlah)} kembali menjadi nilai yang belum ditagih di pesanannya.</p>`, 'Ya, batalkan tagihan', () => { batalkanTagihan(id); buka('#/pesanan/' + t.pesananId, t.no + ' dibatalkan.'); }, { hapus: true, tutup: 'Tidak jadi' }); },
+  ingatkan: ({ id }) => { const t = cari('tagihan', id); dialogWa('Pengingat untuk ' + plg(t).nama, plg(t), teksTagih(t)); },
+
+  'tambah-item': () => { $('#baris-item').insertAdjacentHTML('beforeend', barisItem()); $('.item:last-child select').focus(); },
+  'hapus-item': (_, el) => {
+    if (document.querySelectorAll('.item').length === 1) return kabar('Penawaran perlu minimal satu baris.');
+    el.closest('.item').remove(); hitungForm($('#form-penawaran')); $('[data-aksi="tambah-item"]').focus(); tahanKlik();
+  },
+  'excel-penawaran': () => unduh(`penawaran-${hariIni()}.xlsx`, excelPenawaran()),
+  'excel-tagihan': () => unduh(`tagihan-${hariIni()}.xlsx`, excelTagihan())
+};
+function tulisJenis() {
+  const el = $('#jenis'), p = cari('pesanan', el.dataset.id), n = angka($('#f-jumlah').value), batas = sisaTagih(p);
+  el.textContent = !(n > 0) ? 'Isi jumlahnya dulu.' : n > batas ? `Melebihi nilai yang belum ditagih, ${rp(batas)}.` : `Dicatat sebagai ${jenisTagihan(p, n).toLowerCase()}. Sesudah ini yang belum ditagih ${rp(batas - n)}.`;
+}
+
+/* ---------- Navigasi dan kejadian ---------- */
+const rute = () => { const [a, id] = location.hash.replace(/^#\//, '').split('/'); return Object.hasOwn(H, a) ? [a, id] : ['beranda']; };
+let hariGambar, pindah = false;
+const gulir = {};
+history.scrollRestoration = 'manual';
+function gambar() {
+  muat(); hariGambar = hariIni();
+  const [a, id] = rute(), n = jumlahkan(tindakan(), j => j.n), induk = a.split('-')[0];
+  lihat('#isi', H[a](id));
+  lihat('#hitung', html`<span class="ket-hitung">perlu<br>ditindak</span>${led(n)}<span class="sr">${n} hal, buka beranda</span>`);
+  if ($('#form-penawaran')) hitungForm($('#form-penawaran'));
+  document.querySelectorAll('.menu a').forEach(x => x.hash === '#/' + induk ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
+  // Judul halaman jadi nama file saat disimpan sebagai PDF.
+  const nama = $('#isi .untuk b')?.textContent;
+  document.title = $('#isi h1').textContent + (nama ? ' ' + nama : '') + ' - Contoh Adem';
+}
+// Formulir penawaran isiannya panjang, jadi tanya dulu sebelum isinya hilang karena salah sentuh.
+const belumDisimpan = () => $('#form-penawaran')?.dataset.diisi;
+const relaHilang = () => confirm('Penawaran ini belum disimpan. Tinggalkan halaman ini?');
+addEventListener('hashchange', e => {
+  // Tombol Back tidak lewat klik tautan, jadi ditanyakan di sini. Kalau batal, alamatnya dikembalikan dan formulirnya tidak disentuh.
+  if (!pindah && belumDisimpan() && !relaHilang()) return history.pushState(null, '', e.oldURL);
+  gulir[new URL(e.oldURL).hash] = scrollY;
+  $('#isi').inert = false;
+  if (dlg.open) dlg.close();
+  gambar(); scrollTo(0, pindah ? 0 : gulir[location.hash] || 0); pindah = false; keJudul(); tahanKlik();
+});
+addEventListener('beforeunload', e => { if (belumDisimpan()) e.preventDefault(); });
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#/"]'), el = e.target.closest('[data-aksi]'), tr = e.target.closest('tr[data-ke]');
+  if (a) {
+    if (belumDisimpan() && !a.closest('form') && !relaHilang()) return e.preventDefault();
+    pindah = true;
+  }
+  if (el) aksi[el.dataset.aksi](el.dataset, el);
+  else if (tr && !a && !String(getSelection())) { pindah = true; location.hash = tr.dataset.ke; } // teks di baris tetap bisa diblok untuk disalin
+});
+dlg.addEventListener('close', () => { tahanKlik(); if (!dlg.open) dlg.innerHTML = ''; }); // id isian tidak boleh kembar dengan halaman
+$('#lompat').onclick = e => { e.preventDefault(); $('#isi').focus(); };
+document.addEventListener('input', e => {
+  const s = e.target.dataset.saring;
+  if (s) { saring[s].q = e.target.value; lihat('#daftar', H[s].daftar()); return; }
+  if (e.target.type === 'date') $('#b-' + e.target.name).textContent = tglSah(e.target.value) ? tglHari(e.target.value) : '';
+  if ('jenis' in e.target.dataset) tulisJenis();
+  if (e.target.form?.id === 'form-penawaran') { e.target.form.dataset.diisi = 'ya'; hitungForm(e.target.form); }
+});
+document.addEventListener('change', e => {
+  const f = e.target.form, n = e.target.name || '';
+  const [baca, tulis] = { numeric: [angka, fmt], decimal: [angkaQty, fmtKoma] }[f && e.target.inputMode] || [];
+  if (baca) { const a = baca(e.target.value); if (!Number.isNaN(a)) e.target.value = tulis(a); }
+  if (f?.id !== 'form-penawaran') return;
+  if (n.startsWith('brg-')) {
+    const k = n.slice(4), h = HARGA[e.target.value], jml = f.elements['qty-' + k];
+    f.elements['hrg-' + k].value = h ? fmt(h[3]) : ''; if (h && !jml.value) jml.value = '1';
+    $('.sendiri', e.target.closest('.item')).hidden = e.target.value !== 'sendiri';
+  }
+  hitungForm(f);
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'form-penawaran') return;
+  e.preventDefault();
+  kirimForm(e.target, f => { const q = simpanPenawaran(f.dataset.id, { ...Object.fromEntries(new FormData(f)), items: bacaItem(f) }); buka('#/penawaran/' + q.id, q.no + ' disimpan sebagai draf.'); });
+});
+// Tidak menggambar ulang saat orang sedang mengisi formulir.
+const segarkan = () => { if (!dlg.open && !$('#form-penawaran')) gambar(); };
+addEventListener('storage', e => { if (e.key === KUNCI || e.key === null) segarkan(); });
+// Halaman yang dibiarkan terbuka melewati tengah malam ikut berganti hari.
+const gantiHari = () => { if (!document.hidden && hariGambar !== hariIni()) segarkan(); };
+document.addEventListener('visibilitychange', gantiHari); setInterval(gantiHari, 2e4);
+gambar();
+</script>
+</body>
+</html>

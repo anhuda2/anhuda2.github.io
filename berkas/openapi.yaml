@@ -1,0 +1,853 @@
+# Dokumen SP-03, versi 1.0, 25 Desember 2026. Disusun oleh Ahmad Nurul Huda.
+# Contoh karya, merek dan data fiktif. API ini rancangan, belum ada server yang berjalan.
+openapi: 3.0.3
+
+info:
+  title: 'API Stok & Pesanan'
+  version: 1.0.0
+  contact:
+    name: Ahmad Nurul Huda
+  description: |
+    API untuk sistem stok dan pesanan Toko Grosir Contoh. Dipakai oleh aplikasi web
+    yang dibuka kasir, petugas gudang, dan pemilik toko.
+
+    Dokumen ini melengkapi SRS (dokumen SP-02). `x-kebutuhan` dan `x-aturan` di setiap
+    operasi menunjuk ke nomor KF dan AB di sana, `x-peran` ke tabel hak akses.
+
+    **Status dokumen.** Contoh karya, merek dan data fiktif. API ini rancangan dan belum
+    punya server. Aturan bisnisnya diambil dari aplikasi demo yang sudah berjalan. Isinya
+    baru tujuh endpoint. Yang belum dicontohkan disebut di SRS bagian 8.
+
+    **Format data.** Isi permintaan dan jawaban berupa JSON UTF-8. Uang ditulis dalam
+    rupiah bulat, misalnya `4273000`. Tanggal memakai `YYYY-MM-DD`. Waktu memakai ISO 8601
+    dengan zona waktu, misalnya `2026-12-25T10:05:00+07:00`.
+
+    **Galat.** Jawaban 4xx selalu berbentuk skema `Galat`. Pakai `kode` di program,
+    tampilkan `pesan` ke pengguna, dan pakai `rincian` untuk menandai isian atau barang
+    yang bermasalah.
+
+servers:
+  - url: https://api.toko-contoh.example/v1
+    description: Alamat contoh, tidak aktif
+
+tags:
+  - name: Sesi
+    description: Masuk dan mendapatkan token
+  - name: Barang
+    description: Daftar barang, stok, dan gerak stok
+  - name: Pesanan
+    description: Pesanan dari Baru sampai Selesai atau Dibatalkan
+  - name: Pembayaran
+    description: Pembayaran untuk satu pesanan
+
+security:
+  - tokenAkses: []
+
+paths:
+  /sesi:
+    post:
+      tags: [Sesi]
+      operationId: buatSesi
+      summary: Masuk dan dapatkan token
+      description: |
+        Token berlaku 8 jam. Email yang salah dan kata sandi yang salah dijawab dengan
+        pesan yang sama, supaya orang luar tidak bisa menebak email yang terdaftar. Akun
+        yang dinonaktifkan juga dijawab begitu.
+      x-kebutuhan: [KF-01]
+      x-aturan: []
+      x-peran: [Pemilik, Kasir, Gudang]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SesiBaru' }
+            example:
+              email: kasir@toko-contoh.example
+              kata_sandi: contoh-kata-sandi
+      responses:
+        '201':
+          description: Berhasil masuk.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sesi' }
+              example:
+                token: token-contoh-hanya-untuk-dokumentasi
+                berlaku_sampai: '2026-12-25T18:05:00+07:00'
+                pengguna: { id: 2, nama: Kasir Contoh, peran: Kasir }
+        '401':
+          description: Email atau kata sandi salah.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Galat' }
+              example:
+                kode: MASUK_GAGAL
+                pesan: Email atau kata sandi salah.
+                rincian: []
+        '422': { $ref: '#/components/responses/IsianTidakSah' }
+        '429':
+          description: Email ini sudah 5 kali gagal masuk dalam 15 menit.
+          headers:
+            Retry-After:
+              description: Berapa detik lagi boleh mencoba.
+              schema: { type: integer, minimum: 1 }
+              example: 900
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Galat' }
+              example:
+                kode: TERLALU_SERING
+                pesan: Terlalu banyak percobaan. Tunggu 15 menit, lalu coba lagi.
+                rincian: []
+
+  /barang:
+    get:
+      tags: [Barang]
+      operationId: daftarBarang
+      summary: Lihat daftar barang dan stoknya
+      description: |
+        Barang yang stoknya di bawah minimum tampil lebih dulu, lalu urut menurut nama.
+        `stok` dihitung dari gerak stok, tidak disimpan sebagai kolom (AB-01).
+      x-kebutuhan: [KF-04]
+      x-aturan: [AB-01, AB-10]
+      x-peran: [Pemilik, Kasir, Gudang]
+      parameters:
+        - name: cari
+          in: query
+          description: Sebagian nama barang. Huruf besar kecil tidak dibedakan.
+          schema: { type: string, maxLength: 80 }
+          example: telur
+        - name: di_bawah_minimum
+          in: query
+          description: Isi `true` untuk menampilkan barang yang stoknya kurang saja.
+          schema: { type: boolean, default: false }
+          example: true
+        - name: halaman
+          in: query
+          description: Nomor halaman, mulai dari 1.
+          schema: { type: integer, minimum: 1, default: 1 }
+          example: 1
+        - name: per_halaman
+          in: query
+          description: Jumlah barang per halaman.
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+          example: 50
+      responses:
+        '200':
+          description: Daftar barang. Contoh ini memakai `di_bawah_minimum=true`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DaftarBarang' }
+              example:
+                data:
+                  - { id: 7, nama: Kecap manis 550 ml isi 12, satuan: dus, harga_jual: 178000, stok_minimum: 12, stok: 9, di_bawah_minimum: true }
+                  - { id: 2, nama: Minyak goreng 2 L isi 6, satuan: karton, harga_jual: 215000, stok_minimum: 25, stok: 18, di_bawah_minimum: true }
+                  - { id: 12, nama: Telur ayam 15 kg, satuan: peti, harga_jual: 420000, stok_minimum: 10, stok: 6, di_bawah_minimum: true }
+                halaman: 1
+                per_halaman: 50
+                jumlah_data: 3
+        '401': { $ref: '#/components/responses/BelumMasuk' }
+        '422': { $ref: '#/components/responses/IsianTidakSah' }
+
+  /barang/{barang_id}/gerak-stok:
+    parameters:
+      - { $ref: '#/components/parameters/BarangId' }
+    post:
+      tags: [Barang]
+      operationId: catatGerakStok
+      summary: Catat barang masuk atau keluar di luar pesanan
+      description: |
+        Dipakai saat barang datang dari pemasok, rusak, hilang, atau dipakai sendiri.
+        Pengurangan stok karena pesanan tidak lewat sini. Itu terjadi otomatis saat
+        pesanan dikirim (AB-02).
+      x-kebutuhan: [KF-05, KF-14]
+      x-aturan: [AB-01]
+      x-peran: [Pemilik, Gudang]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GerakStokBaru' }
+            examples:
+              masuk:
+                summary: 10 peti telur datang
+                value: { jenis: masuk, jumlah: 10, keterangan: Datang dari pemasok }
+              keluar:
+                summary: 1 dus kecap rusak
+                value: { jenis: keluar, jumlah: 1, keterangan: Botol pecah }
+      responses:
+        '201':
+          description: Tercatat. `stok_sesudah` adalah stok barang setelah catatan ini.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GerakStok' }
+              example:
+                id: 60
+                barang_id: 12
+                pesanan_id: null
+                jenis: masuk
+                jumlah: 10
+                keterangan: Datang dari pemasok
+                stok_sesudah: 16
+                dicatat_oleh: 3
+                dicatat_pada: '2026-12-25T10:20:00+07:00'
+        '401': { $ref: '#/components/responses/BelumMasuk' }
+        '403': { $ref: '#/components/responses/TidakBerhak' }
+        '404': { $ref: '#/components/responses/TidakDitemukan' }
+        '409':
+          description: Barang keluar lebih banyak dari stok. Tidak ada yang tersimpan.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Galat' }
+              example:
+                kode: STOK_KURANG
+                pesan: Stok hanya ada 9 dus.
+                rincian:
+                  - { barang_id: 7, nama_barang: Kecap manis 550 ml isi 12, satuan: dus, perlu: 12, ada: 9 }
+        '422': { $ref: '#/components/responses/IsianTidakSah' }
+
+  /pesanan:
+    post:
+      tags: [Pesanan]
+      operationId: buatPesanan
+      summary: Buat pesanan baru
+      description: |
+        Pesanan mendapat nomor berikutnya dan status Baru. Stok belum berubah.
+        Nama, satuan, dan harga barang disalin ke pesanan (AB-09).
+        Pelanggan dicocokkan menurut nama tanpa membedakan huruf besar kecil. Kalau belum
+        ada, pelanggan baru dibuat. Kalau sudah ada, nomor WhatsApp yang dikirim
+        menggantikan nomor lamanya (KF-09).
+      x-kebutuhan: [KF-06, KF-09, KF-14]
+      x-aturan: [AB-09, AB-12]
+      x-peran: [Pemilik, Kasir]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PesananBaru' }
+            example:
+              pelanggan: { nama: Kantin Cempaka, no_whatsapp: 0800-0000-0003 }
+              jatuh_tempo: '2027-01-01'
+              item_pesanan:
+                - { barang_id: 5, jumlah: 5, harga_satuan: 118000 }
+                - { barang_id: 3, jumlah: 2, harga_satuan: 825000 }
+      responses:
+        '201':
+          description: Pesanan tersimpan.
+          headers:
+            Location:
+              description: Alamat pesanan yang baru dibuat.
+              schema: { type: string, format: uri-reference }
+              example: /v1/pesanan/23
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pesanan' }
+              example:
+                id: 23
+                nomor: PS-0023
+                pelanggan: { id: 3, nama: Kantin Cempaka, no_whatsapp: 0800-0000-0003 }
+                status: Baru
+                jatuh_tempo: '2027-01-01'
+                stok_sudah_keluar: false
+                item_pesanan:
+                  - { id: 53, barang_id: 5, nama_barang: Mi instan goreng isi 40, satuan: dus, jumlah: 5, harga_satuan: 118000, subtotal: 590000 }
+                  - { id: 54, barang_id: 3, nama_barang: Gula pasir 50 kg, satuan: sak, jumlah: 2, harga_satuan: 825000, subtotal: 1650000 }
+                total: 2240000
+                sudah_dibayar: 0
+                sisa: 2240000
+                status_bayar: Belum dibayar
+                pembayaran: []
+                riwayat_status:
+                  - { status: Baru, diubah_oleh: 2, diubah_pada: '2026-12-25T10:05:00+07:00' }
+                dibuat_oleh: 2
+                dibuat_pada: '2026-12-25T10:05:00+07:00'
+        '401': { $ref: '#/components/responses/BelumMasuk' }
+        '403': { $ref: '#/components/responses/TidakBerhak' }
+        '422':
+          description: Ada isian yang salah. Semua isian yang salah disebut sekaligus.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Galat' }
+              example:
+                kode: ISIAN_TIDAK_SAH
+                pesan: Ada isian yang perlu diperbaiki.
+                rincian:
+                  - { kolom: pelanggan.nama, pesan: Isi nama pelanggan. }
+                  - { kolom: jatuh_tempo, pesan: Isi tanggal hari ini atau sesudahnya. }
+                  - { kolom: item_pesanan.0.jumlah, pesan: Isi jumlah. }
+
+  /pesanan/{pesanan_id}:
+    parameters:
+      - { $ref: '#/components/parameters/PesananId' }
+    get:
+      tags: [Pesanan]
+      operationId: lihatPesanan
+      summary: Lihat satu pesanan lengkap
+      description: |
+        Berisi barang, pembayaran, dan riwayat status. Semua peran menerima isi yang sama.
+        Aplikasi juga memakainya untuk mengisi teks pengingat WhatsApp (KF-12).
+        `total`, `sudah_dibayar`, `sisa`, dan `status_bayar` dihitung saat diminta, tidak
+        disimpan (AB-08).
+      x-kebutuhan: [KF-06, KF-12]
+      x-aturan: [AB-08]
+      x-peran: [Pemilik, Kasir, Gudang]
+      responses:
+        '200':
+          description: Pesanan yang sudah dibayar sebagian.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pesanan' }
+              example:
+                id: 5
+                nomor: PS-0005
+                pelanggan: { id: 6, nama: Toko Anggrek, no_whatsapp: 0800-0000-0006 }
+                status: Selesai
+                jatuh_tempo: '2026-12-22'
+                stok_sudah_keluar: true
+                item_pesanan:
+                  - { id: 10, barang_id: 5, nama_barang: Mi instan goreng isi 40, satuan: dus, jumlah: 25, harga_satuan: 118000, subtotal: 2950000 }
+                  - { id: 11, barang_id: 9, nama_barang: Kopi bubuk 165 g isi 20, satuan: dus, jumlah: 3, harga_satuan: 265000, subtotal: 795000 }
+                  - { id: 12, barang_id: 10, nama_barang: 'Teh celup isi 25, 24 kotak', satuan: dus, jumlah: 4, harga_satuan: 132000, subtotal: 528000 }
+                total: 4273000
+                sudah_dibayar: 2000000
+                sisa: 2273000
+                status_bayar: Dibayar sebagian
+                pembayaran:
+                  - { id: 13, pesanan_id: 5, tanggal: '2026-12-25', jumlah: 2000000, cara: Transfer, dicatat_oleh: 2, dicatat_pada: '2026-12-25T10:30:00+07:00' }
+                riwayat_status:
+                  - { status: Baru, diubah_oleh: 2, diubah_pada: '2026-12-15T11:12:00+07:00' }
+                  - { status: Disiapkan, diubah_oleh: 3, diubah_pada: '2026-12-15T12:20:00+07:00' }
+                  - { status: Dikirim, diubah_oleh: 3, diubah_pada: '2026-12-15T14:05:00+07:00' }
+                  - { status: Selesai, diubah_oleh: 3, diubah_pada: '2026-12-15T16:40:00+07:00' }
+                dibuat_oleh: 2
+                dibuat_pada: '2026-12-15T11:12:00+07:00'
+        '401': { $ref: '#/components/responses/BelumMasuk' }
+        '404': { $ref: '#/components/responses/TidakDitemukan' }
+
+  /pesanan/{pesanan_id}/status:
+    parameters:
+      - { $ref: '#/components/parameters/PesananId' }
+    post:
+      tags: [Pesanan]
+      operationId: ubahStatusPesanan
+      summary: Majukan atau batalkan satu pesanan
+      description: |
+        Status maju satu langkah: Baru, Disiapkan, Dikirim, Selesai. Pesanan yang belum
+        Selesai bisa diubah menjadi Dibatalkan.
+
+        Stok ikut berubah dalam dua keadaan. Stok berkurang saat status menjadi Dikirim,
+        dan kembali saat pesanan yang sudah Dikirim dibatalkan.
+
+        Pemilik dan Gudang boleh memajukan status. Pemilik dan Kasir boleh membatalkan
+        pesanan yang belum Dikirim. Setelah Dikirim, hanya Pemilik yang boleh membatalkan.
+      x-kebutuhan: [KF-07, KF-08, KF-14]
+      x-aturan: [AB-02, AB-03, AB-04, AB-05, AB-06, AB-08]
+      x-peran: [Pemilik, Kasir, Gudang]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UbahStatus' }
+            examples:
+              kirim:
+                summary: Kirim pesanan PS-0018
+                value: { status_asal: Disiapkan, status_tujuan: Dikirim }
+              batal:
+                summary: Batalkan pesanan PS-0017 yang sudah dikirim
+                value: { status_asal: Dikirim, status_tujuan: Dibatalkan }
+      responses:
+        '200':
+          description: Status berubah. `perubahan_stok` kosong kalau stok tidak ikut berubah.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HasilUbahStatus' }
+              examples:
+                kirim:
+                  summary: PS-0018 dikirim
+                  value:
+                    id: 18
+                    nomor: PS-0018
+                    status: Dikirim
+                    stok_sudah_keluar: true
+                    sudah_dibayar: 0
+                    perubahan_stok:
+                      - { barang_id: 1, nama_barang: Beras medium 25 kg, stok_sebelum: 64, stok_sesudah: 54 }
+                      - { barang_id: 6, nama_barang: Air mineral 600 ml isi 24, stok_sebelum: 96, stok_sesudah: 76 }
+                batal:
+                  summary: PS-0017 dibatalkan setelah dikirim, Rp1.950.000 perlu dikembalikan
+                  value:
+                    id: 17
+                    nomor: PS-0017
+                    status: Dibatalkan
+                    stok_sudah_keluar: false
+                    sudah_dibayar: 1950000
+                    perubahan_stok:
+                      - { barang_id: 3, nama_barang: Gula pasir 50 kg, stok_sebelum: 12, stok_sesudah: 16 }
+                      - { barang_id: 4, nama_barang: Tepung terigu 25 kg, stok_sebelum: 35, stok_sesudah: 41 }
+                      - { barang_id: 1, nama_barang: Beras medium 25 kg, stok_sebelum: 64, stok_sesudah: 69 }
+        '401': { $ref: '#/components/responses/BelumMasuk' }
+        '403': { $ref: '#/components/responses/TidakBerhak' }
+        '404': { $ref: '#/components/responses/TidakDitemukan' }
+        '409':
+          description: Pesanan tidak diubah karena stok kurang atau statusnya sudah berubah.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Galat' }
+              examples:
+                stok_kurang:
+                  summary: Stok kurang
+                  value:
+                    kode: STOK_KURANG
+                    pesan: 'Belum bisa dikirim, stok kurang: Telur ayam 15 kg (perlu 8, ada 6).'
+                    rincian:
+                      - { barang_id: 12, nama_barang: Telur ayam 15 kg, satuan: peti, perlu: 8, ada: 6 }
+                status_berubah:
+                  summary: Status sudah diubah orang lain
+                  value:
+                    kode: STATUS_BERUBAH
+                    pesan: Status pesanan sudah berubah. Periksa lagi sebelum melanjutkan.
+                    rincian: []
+        '422':
+          description: Perpindahan status tidak ada dalam aturan AB-03 atau AB-05.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Galat' }
+              example:
+                kode: ISIAN_TIDAK_SAH
+                pesan: Pesanan ini sudah tidak bisa dibatalkan.
+                rincian:
+                  - { kolom: status_tujuan, pesan: Pesanan Selesai tidak bisa dibatalkan. }
+
+  /pesanan/{pesanan_id}/pembayaran:
+    parameters:
+      - { $ref: '#/components/parameters/PesananId' }
+    post:
+      tags: [Pembayaran]
+      operationId: catatPembayaran
+      summary: Catat pembayaran, lunas atau sebagian
+      description: |
+        Boleh dicatat sejak pesanan berstatus Baru. Jumlahnya tidak boleh melebihi sisa
+        tagihan (AB-07).
+
+        Kirim `Idempotency-Key` yang sama kalau mengulang permintaan karena jaringan putus.
+        Pembayaran tetap tercatat satu kali (AB-13).
+      x-kebutuhan: [KF-10, KF-14]
+      x-aturan: [AB-07, AB-08, AB-13]
+      x-peran: [Pemilik, Kasir]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: UUID yang dibuat aplikasi, satu untuk setiap pembayaran.
+          schema: { type: string, format: uuid }
+          example: 3f0c8a52-6b1e-4d57-9c44-2a7d5e81b0f6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PembayaranBaru' }
+            example: { tanggal: '2026-12-25', jumlah: 2000000, cara: Transfer }
+      responses:
+        '200':
+          description: Kunci ini sudah pernah dipakai dengan isi yang sama. Jawaban pertama dikirim lagi.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HasilPembayaran' }
+              example: &hasil_pembayaran
+                pembayaran: { id: 13, pesanan_id: 5, tanggal: '2026-12-25', jumlah: 2000000, cara: Transfer, dicatat_oleh: 2, dicatat_pada: '2026-12-25T10:30:00+07:00' }
+                sisa: 2273000
+                status_bayar: Dibayar sebagian
+        '201':
+          description: Pembayaran tersimpan.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HasilPembayaran' }
+              example: *hasil_pembayaran
+        '401': { $ref: '#/components/responses/BelumMasuk' }
+        '403': { $ref: '#/components/responses/TidakBerhak' }
+        '404': { $ref: '#/components/responses/TidakDitemukan' }
+        '409':
+          description: Pembayaran ditolak dan tidak tersimpan.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Galat' }
+              examples:
+                melebihi_sisa:
+                  summary: Lebih besar dari sisa tagihan
+                  value:
+                    kode: MELEBIHI_SISA
+                    pesan: Lebih besar dari sisa tagihan, Rp4.273.000.
+                    rincian:
+                      - { kolom: jumlah, pesan: 'Lebih besar dari sisa tagihan, Rp4.273.000.' }
+                pesanan_dibatalkan:
+                  summary: Pesanan sudah dibatalkan
+                  value: { kode: PESANAN_DIBATALKAN, pesan: Pesanan ini sudah dibatalkan., rincian: [] }
+                kunci_terpakai:
+                  summary: Kunci yang sama dipakai untuk isi yang berbeda
+                  value: { kode: KUNCI_TERPAKAI, pesan: Kunci ini sudah dipakai untuk pembayaran lain., rincian: [] }
+        '422':
+          description: Ada isian yang salah.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Galat' }
+              example:
+                kode: ISIAN_TIDAK_SAH
+                pesan: Ada isian yang perlu diperbaiki.
+                rincian:
+                  - { kolom: tanggal, pesan: Isi tanggal hari ini atau sebelumnya. }
+
+components:
+  securitySchemes:
+    tokenAkses:
+      type: http
+      scheme: bearer
+      description: |
+        Kirim token dari `POST /sesi` di header `Authorization: Bearer <token>`.
+        Token berlaku 8 jam. Token milik akun yang dinonaktifkan langsung ditolak dengan 401.
+
+  parameters:
+    BarangId:
+      name: barang_id
+      in: path
+      required: true
+      description: Kolom `id` di tabel `barang`.
+      schema: { type: integer, format: int64, minimum: 1 }
+      example: 12
+    PesananId:
+      name: pesanan_id
+      in: path
+      required: true
+      description: Kolom `id` di tabel `pesanan`. Ini bukan nomor PS yang dilihat pengguna.
+      schema: { type: integer, format: int64, minimum: 1 }
+      example: 18
+
+  responses:
+    BelumMasuk:
+      description: Token tidak ada, salah, sudah habis masa berlakunya, atau akunnya dinonaktifkan.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Galat' }
+          example: { kode: BELUM_MASUK, pesan: Masuk dulu untuk melanjutkan., rincian: [] }
+    TidakBerhak:
+      description: Peran pengguna tidak punya hak untuk tindakan ini.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Galat' }
+          example: { kode: TIDAK_BERHAK, pesan: Peran Anda tidak boleh melakukan ini., rincian: [] }
+    TidakDitemukan:
+      description: Data dengan id itu tidak ada.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Galat' }
+          example: { kode: TIDAK_DITEMUKAN, pesan: Data tidak ditemukan., rincian: [] }
+    IsianTidakSah:
+      description: Ada isian yang salah.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Galat' }
+          example:
+            kode: ISIAN_TIDAK_SAH
+            pesan: Ada isian yang perlu diperbaiki.
+            rincian:
+              - { kolom: jumlah, pesan: Isi jumlah dengan angka bulat lebih dari 0. }
+
+  schemas:
+    # ---------- Pilihan tetap ----------
+    Status:
+      type: string
+      description: Status pesanan. Lihat aturan AB-03 dan AB-05 untuk perpindahannya.
+      enum: [Baru, Disiapkan, Dikirim, Selesai, Dibatalkan]
+    StatusBayar:
+      type: string
+      description: Dihitung dari total pesanan dan pembayarannya.
+      enum: [Belum dibayar, Dibayar sebagian, Lunas]
+    Peran:
+      type: string
+      enum: [Pemilik, Kasir, Gudang]
+    JenisGerak:
+      type: string
+      enum: [masuk, keluar]
+    CaraBayar:
+      type: string
+      enum: [Transfer, Tunai]
+
+    # ---------- Tipe yang dipakai berulang ----------
+    Id:
+      type: integer
+      format: int64
+      minimum: 1
+    Harga:
+      type: integer
+      format: int64
+      description: Rupiah bulat.
+      minimum: 1
+      maximum: 1000000000
+    Jumlah:
+      type: integer
+      description: Jumlah barang dalam satuannya.
+      minimum: 1
+      maximum: 1000000
+    Rupiah:
+      type: integer
+      format: int64
+      description: Rupiah bulat, boleh 0.
+      minimum: 0
+    NoWhatsapp:
+      type: string
+      nullable: true
+      description: Diawali 0, dikelompokkan empat angka.
+      pattern: '^0\d{3}-\d{4}-(\d{1,4}|\d{4}-\d{1,2})$'
+      example: 0800-0000-0001
+
+    # ---------- Sesi ----------
+    SesiBaru:
+      type: object
+      required: [email, kata_sandi]
+      properties:
+        email: { type: string, format: email, maxLength: 120 }
+        kata_sandi: { type: string, format: password, minLength: 8, maxLength: 128, description: Minimal 8 karakter (KN-05). }
+    Sesi:
+      type: object
+      required: [token, berlaku_sampai, pengguna]
+      properties:
+        token: { type: string }
+        berlaku_sampai: { type: string, format: date-time }
+        pengguna: { $ref: '#/components/schemas/Pengguna' }
+    Pengguna:
+      type: object
+      required: [id, nama, peran]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        nama: { type: string, maxLength: 80 }
+        peran: { $ref: '#/components/schemas/Peran' }
+
+    # ---------- Barang ----------
+    Barang:
+      type: object
+      required: [id, nama, satuan, harga_jual, stok_minimum, stok, di_bawah_minimum]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        nama: { type: string, maxLength: 80 }
+        satuan: { type: string, maxLength: 20 }
+        harga_jual: { $ref: '#/components/schemas/Harga' }
+        stok_minimum: { type: integer, minimum: 0, maximum: 1000000 }
+        stok: { type: integer, minimum: 0, description: 'Dihitung dari gerak stok, tidak disimpan.' }
+        di_bawah_minimum: { type: boolean, description: 'Dihitung, `true` kalau stok lebih kecil dari stok_minimum.' }
+    DaftarBarang:
+      type: object
+      required: [data, halaman, per_halaman, jumlah_data]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Barang' }
+        halaman: { type: integer, minimum: 1 }
+        per_halaman: { type: integer, minimum: 1, maximum: 200 }
+        jumlah_data: { type: integer, minimum: 0, description: Jumlah barang yang cocok di semua halaman. }
+    GerakStokBaru:
+      type: object
+      required: [jenis, jumlah]
+      properties:
+        jenis: { $ref: '#/components/schemas/JenisGerak' }
+        jumlah: { $ref: '#/components/schemas/Jumlah' }
+        keterangan: { type: string, maxLength: 80 }
+    GerakStok:
+      type: object
+      required: [id, barang_id, pesanan_id, jenis, jumlah, keterangan, stok_sesudah, dicatat_oleh, dicatat_pada]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        barang_id: { $ref: '#/components/schemas/Id' }
+        pesanan_id: { type: integer, format: int64, nullable: true, description: Kosong kalau bukan karena pesanan. }
+        jenis: { $ref: '#/components/schemas/JenisGerak' }
+        jumlah: { $ref: '#/components/schemas/Jumlah' }
+        keterangan: { type: string, nullable: true, maxLength: 80 }
+        stok_sesudah: { type: integer, minimum: 0, description: 'Dihitung, tidak disimpan.' }
+        dicatat_oleh: { $ref: '#/components/schemas/Id' }
+        dicatat_pada: { type: string, format: date-time }
+
+    # ---------- Pesanan ----------
+    PelangganBaru:
+      type: object
+      required: [nama]
+      properties:
+        nama: { type: string, minLength: 1, maxLength: 80 }
+        no_whatsapp: { $ref: '#/components/schemas/NoWhatsapp' }
+    Pelanggan:
+      type: object
+      required: [id, nama, no_whatsapp]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        nama: { type: string, maxLength: 80 }
+        no_whatsapp: { $ref: '#/components/schemas/NoWhatsapp' }
+    PesananBaru:
+      type: object
+      required: [pelanggan, jatuh_tempo, item_pesanan]
+      properties:
+        pelanggan: { $ref: '#/components/schemas/PelangganBaru' }
+        jatuh_tempo: { type: string, format: date, description: Hari ini atau sesudahnya. }
+        item_pesanan:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/ItemPesananBaru' }
+    ItemPesananBaru:
+      type: object
+      required: [barang_id, jumlah]
+      properties:
+        barang_id: { $ref: '#/components/schemas/Id' }
+        jumlah: { $ref: '#/components/schemas/Jumlah' }
+        harga_satuan:
+          allOf: [{ $ref: '#/components/schemas/Harga' }]
+          description: Kosongkan untuk memakai harga jual barang.
+    ItemPesanan:
+      type: object
+      required: [id, barang_id, nama_barang, satuan, jumlah, harga_satuan, subtotal]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        barang_id: { $ref: '#/components/schemas/Id' }
+        nama_barang: { type: string, maxLength: 80, description: Disalin saat pesanan dibuat. }
+        satuan: { type: string, maxLength: 20, description: Disalin saat pesanan dibuat. }
+        jumlah: { $ref: '#/components/schemas/Jumlah' }
+        harga_satuan: { $ref: '#/components/schemas/Harga' }
+        subtotal: { $ref: '#/components/schemas/Rupiah' }
+    Pesanan:
+      type: object
+      required: [id, nomor, pelanggan, status, jatuh_tempo, stok_sudah_keluar, item_pesanan, total, sudah_dibayar, sisa, pembayaran, riwayat_status, dibuat_oleh, dibuat_pada]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        nomor: { type: string, pattern: '^PS-\d{4,}$', maxLength: 10 }
+        pelanggan: { $ref: '#/components/schemas/Pelanggan' }
+        status: { $ref: '#/components/schemas/Status' }
+        jatuh_tempo: { type: string, format: date }
+        stok_sudah_keluar: { type: boolean, description: Penanda supaya stok berkurang tepat satu kali. }
+        item_pesanan:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/ItemPesanan' }
+        total: { $ref: '#/components/schemas/Rupiah' }
+        sudah_dibayar: { $ref: '#/components/schemas/Rupiah' }
+        sisa:
+          allOf: [{ $ref: '#/components/schemas/Rupiah' }]
+          description: Total dikurangi yang sudah dibayar. Selalu 0 untuk pesanan Dibatalkan.
+        status_bayar:
+          allOf: [{ $ref: '#/components/schemas/StatusBayar' }]
+          description: Tidak dikirim untuk pesanan Dibatalkan karena tidak ada tagihannya.
+        pembayaran:
+          type: array
+          items: { $ref: '#/components/schemas/Pembayaran' }
+        riwayat_status:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/RiwayatStatus' }
+        dibuat_oleh: { $ref: '#/components/schemas/Id' }
+        dibuat_pada: { type: string, format: date-time }
+    RiwayatStatus:
+      type: object
+      required: [status, diubah_oleh, diubah_pada]
+      properties:
+        status: { $ref: '#/components/schemas/Status' }
+        diubah_oleh: { $ref: '#/components/schemas/Id' }
+        diubah_pada: { type: string, format: date-time }
+    UbahStatus:
+      type: object
+      required: [status_asal, status_tujuan]
+      properties:
+        status_asal:
+          allOf: [{ $ref: '#/components/schemas/Status' }]
+          description: Status yang terakhir Anda lihat. Kalau di server sudah berbeda, permintaan ditolak.
+        status_tujuan:
+          allOf: [{ $ref: '#/components/schemas/Status' }]
+          description: Satu langkah sesudah status_asal, atau Dibatalkan.
+    HasilUbahStatus:
+      type: object
+      required: [id, nomor, status, stok_sudah_keluar, sudah_dibayar, perubahan_stok]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        nomor: { type: string, pattern: '^PS-\d{4,}$', maxLength: 10 }
+        status: { $ref: '#/components/schemas/Status' }
+        stok_sudah_keluar: { type: boolean }
+        sudah_dibayar:
+          allOf: [{ $ref: '#/components/schemas/Rupiah' }]
+          description: Kalau pesanannya dibatalkan, uang sebesar ini perlu dikembalikan ke pelanggan.
+        perubahan_stok:
+          type: array
+          items: { $ref: '#/components/schemas/PerubahanStok' }
+    PerubahanStok:
+      type: object
+      required: [barang_id, nama_barang, stok_sebelum, stok_sesudah]
+      properties:
+        barang_id: { $ref: '#/components/schemas/Id' }
+        nama_barang: { type: string, maxLength: 80 }
+        stok_sebelum: { type: integer, minimum: 0 }
+        stok_sesudah: { type: integer, minimum: 0 }
+
+    # ---------- Pembayaran ----------
+    PembayaranBaru:
+      type: object
+      required: [tanggal, jumlah, cara]
+      properties:
+        tanggal: { type: string, format: date, description: 'Tanggal uang diterima, hari ini atau sebelumnya.' }
+        jumlah: { type: integer, format: int64, minimum: 1, description: 'Rupiah bulat, paling banyak sebesar sisa tagihan.' }
+        cara: { $ref: '#/components/schemas/CaraBayar' }
+    Pembayaran:
+      type: object
+      required: [id, pesanan_id, tanggal, jumlah, cara, dicatat_oleh, dicatat_pada]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        pesanan_id: { $ref: '#/components/schemas/Id' }
+        tanggal: { type: string, format: date }
+        jumlah: { type: integer, format: int64, minimum: 1 }
+        cara: { $ref: '#/components/schemas/CaraBayar' }
+        dicatat_oleh: { $ref: '#/components/schemas/Id' }
+        dicatat_pada: { type: string, format: date-time }
+    HasilPembayaran:
+      type: object
+      required: [pembayaran, sisa, status_bayar]
+      properties:
+        pembayaran: { $ref: '#/components/schemas/Pembayaran' }
+        sisa: { $ref: '#/components/schemas/Rupiah' }
+        status_bayar: { $ref: '#/components/schemas/StatusBayar' }
+
+    # ---------- Galat ----------
+    Galat:
+      type: object
+      required: [kode, pesan, rincian]
+      properties:
+        kode:
+          type: string
+          description: Kode tetap untuk dipakai program.
+          enum:
+            - BELUM_MASUK
+            - MASUK_GAGAL
+            - TERLALU_SERING
+            - TIDAK_BERHAK
+            - TIDAK_DITEMUKAN
+            - ISIAN_TIDAK_SAH
+            - STOK_KURANG
+            - STATUS_BERUBAH
+            - MELEBIHI_SISA
+            - PESANAN_DIBATALKAN
+            - KUNCI_TERPAKAI
+        pesan: { type: string, description: Kalimat yang bisa langsung ditampilkan ke pengguna. }
+        rincian:
+          type: array
+          description: Isian atau barang yang bermasalah. Kosong kalau tidak ada.
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/RincianIsian'
+              - $ref: '#/components/schemas/RincianStok'
+    RincianIsian:
+      type: object
+      required: [kolom, pesan]
+      additionalProperties: false
+      properties:
+        kolom: { type: string, description: 'Letak isian, misalnya `item_pesanan.0.jumlah`.' }
+        pesan: { type: string }
+    RincianStok:
+      type: object
+      required: [barang_id, nama_barang, satuan, perlu, ada]
+      additionalProperties: false
+      properties:
+        barang_id: { $ref: '#/components/schemas/Id' }
+        nama_barang: { type: string }
+        satuan: { type: string }
+        perlu: { type: integer, minimum: 1 }
+        ada: { type: integer, minimum: 0 }
